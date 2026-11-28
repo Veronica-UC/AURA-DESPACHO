@@ -83,7 +83,7 @@ def _normalizar(texto):
     return "".join(c for c in t if unicodedata.category(c) != "Mn")
 
 
-def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada):
+def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayor=False):
     texto_completo = _normalizar(f"{motivo or ''} {texto_libre or ''}").strip()
 
     if motivo and motivo != "Otro" and motivo in TRIAJE_CATALOGO:
@@ -99,6 +99,7 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada):
         if not relato:
             discriminador = "Escribe el síntoma y presiona Enter para clasificar"
             codigo = "06"
+        # 1. Riesgo vital (01 ROJO)
         elif any(p in relato_limpio for p in [
             "apunal", "punal", "cuchill", "navaj", "machet", "arma blanca", "herida penetrante",
             "dispar", "bala", "tiro", "balead", "hemorrag", "desangr", "sangrado abundante",
@@ -107,6 +108,7 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada):
         ]):
             discriminador = "Hemorragia / Trauma penetrante / Riesgo vital (Homologado EMI 01)"
             codigo = "01"
+        # 2. Muy urgente (02 NARANJA)
         elif any(p in relato_limpio for p in [
             "testicul", "escroto", "torsion", "pecho", "precordial", "torac",
             "desmayo", "perdio el conocimiento", "azucar", "hipoglicem", "intoxic",
@@ -115,31 +117,32 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada):
         ]):
             discriminador = "Urgencia mayor / Dolor agudo de alto riesgo (Homologado EMI 02)"
             codigo = "02"
-        elif any(p in relato for p in [
-            "banal", "no urgente", "orientacion", "resfriado", "gripa", "moco", "congestion leve",
-            "acidez", "gastritis leve", "malestar leve", "larga evolucion",
-            "formula", "certificado", "incapacidad", "renovacion", "tramite", "administrativ",
-            "control", "revision de examen", "examenes", "medicamento",
-            "ojo rojo", "picazon leve", "brote leve", "erupcion leve", "sin alarma", "sintoma leve"
-        ]) and not any(a in relato_limpio for a in ["fuerte", "intenso", "severo", "fiebre alta", "sangr", "fractura", "desmayo"]):
-            discriminador = "Consulta banal / No urgente (Homologado EMI 06)"
+        # 3. Consulta banal / No urgente (06 AZUL - Doc. 03 Sec. 2.2)
+        elif (
+            any(p in relato for p in [
+                "banal", "no urgente", "orientacion", "resfriado", "gripa", "moco", "congestion leve",
+                "acidez", "gastritis leve", "malestar leve", "larga evolucion",
+                "formula", "certificado", "incapacidad", "renovacion", "tramite", "administrativ",
+                "control", "revision de examen", "examenes", "medicamento",
+                "ojo rojo", "picazon", "brote leve", "erupcion leve", "sin alarma", "sintoma leve",
+                "una", "callo", "espinilla", "barro", "caspa", "resaca", "guayabo", "garganta leve"
+            ])
+            and not any(a in relato_limpio for a in ["fuerte", "intenso", "severo", "fiebre", "sangr", "fractura", "desmayo", "pus", "infectad"])
+        ) or ("leve" in relato_limpio and not any(a in relato_limpio for a in ["pecho", "respirar", "cabeza", "abdomen", "sangr"])):
+            discriminador = "Consulta banal / Sin discriminadores de alarma (Homologado EMI 06)"
             codigo = "06"
+        # 4. Urgente / Priorizado (07 AMARILLO)
         elif any(p in relato_limpio for p in [
             "herida", "cortad", "sutura", "sangr", "caida", "golpe", "fractura",
             "presion", "hipertens", "vomito", "diarrea", "deshidrat", "ansiedad",
-            "abdomen", "estomago", "apendic", "colico", "dolor fuerte", "dolor moderado"
+            "abdomen", "estomago", "apendic", "colico", "dolor fuerte", "dolor moderado",
+            "cabeza fuerte", "migran", "infeccion", "pus"
         ]):
             discriminador = "Heridas / Dolor moderado / Requiere valoración pronta (Homologado EMI 07)"
             codigo = "07"
-        elif "dolor" in relato_limpio:
-            if "leve" in relato_limpio:
-                discriminador = "Dolor leve sin signos de alarma (Homologado EMI 06)"
-                codigo = "06"
-            else:
-                discriminador = "Dolor reportado sin signo vital crítico (Homologado EMI 07)"
-                codigo = "07"
+        # 5. Consulta normal (03 VERDE - dolores menores localizados o malestar general)
         else:
-            discriminador = "Consulta médica general por valoración (Homologado EMI 03)"
+            discriminador = "Consulta médica general / Molestia menor sin alarma (Homologado EMI 03)"
             codigo = "03"
 
     modificadores_detectados = []
@@ -148,7 +151,10 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada):
             modificadores_detectados.append("Paciente < 1 año")
         elif edad >= 75:
             modificadores_detectados.append("Adulto mayor >= 75 años")
-    if any(p in texto_completo for p in ["bebe", "recien nacido", "abuelo", "abuela", "anciano", "tercera edad"]):
+
+    if adulto_mayor and not any("75" in m for m in modificadores_detectados):
+        modificadores_detectados.append("Adulto mayor (>= 75 años)")
+    elif any(p in texto_completo for p in ["bebe", "recien nacido", "abuelo", "abuela", "anciano", "tercera edad"]):
         if not any("año" in m for m in modificadores_detectados):
             modificadores_detectados.append("Edad extrema detectada en relato")
 
@@ -273,7 +279,7 @@ def limpiar_sugerencia():
 def limpiar_borrador_solicitud():
     if st.session_state.pop("limpiar_solicitud", False):
         for clave in ("direccion", "referencia", "municipio", "nombre", "documento", "telefono",
-                      "edad", "motivo", "otro_motivo", "embarazo",
+                      "edad", "motivo", "otro_motivo", "embarazo", "adulto_mayor",
                       "prioridad", "traslado", "espera"):
             st.session_state.pop(f"{clave}_solicitud", None)
         limpiar_sugerencia()
@@ -388,8 +394,11 @@ def actualizar_triaje_en_sesion():
     motivo = st.session_state.get("motivo_solicitud")
     otro_texto = st.session_state.get("otro_motivo_solicitud", "")
     edad = st.session_state.get("edad_solicitud")
+    if edad is not None and edad >= 75:
+        st.session_state["adulto_mayor_solicitud"] = True
     embarazada = st.session_state.get("embarazo_solicitud", False)
-    _, _, codigo_sugerido = evaluar_triaje_automatico(motivo, otro_texto, edad, embarazada)
+    adulto_mayor = st.session_state.get("adulto_mayor_solicitud", False)
+    _, _, codigo_sugerido = evaluar_triaje_automatico(motivo, otro_texto, edad, embarazada, adulto_mayor)
     st.session_state["prioridad_solicitud"] = codigo_sugerido
 
 
@@ -399,13 +408,13 @@ def cambiar_motivo_triaje():
 
 
 def datos_triaje(bloqueado, edad):
-    t1, t2 = st.columns([3, 1], vertical_alignment="bottom")
+    t1, t2, t3 = st.columns([2.4, 0.85, 0.95], vertical_alignment="bottom")
     elegido = t1.selectbox(
-        "Motivo de consulta (escriba síntoma o consulta banal, o elija 'Otro')",
+        "Motivo de consulta (seleccione síntoma, consulta banal o 'Otro')",
         MOTIVOS_TRIAJE,
         index=None,
         key="motivo_solicitud",
-        placeholder="Escriba qué tiene el paciente (ej. dolor pecho, consulta banal, fórmula, Otro...)",
+        placeholder="Seleccione una opción o elija 'Otro'...",
         disabled=bloqueado,
         on_change=cambiar_motivo_triaje,
     )
@@ -416,6 +425,13 @@ def datos_triaje(bloqueado, edad):
         disabled=bloqueado,
         on_change=actualizar_triaje_en_sesion,
     )
+    adulto_mayor = t3.checkbox(
+        "Adulto mayor (≥ 75)",
+        value=bool(edad is not None and edad >= 75),
+        key="adulto_mayor_solicitud",
+        disabled=bloqueado,
+        on_change=actualizar_triaje_en_sesion,
+    )
 
     otro_texto = ""
     if elegido == "Otro":
@@ -423,13 +439,13 @@ def datos_triaje(bloqueado, edad):
             "Describa el síntoma y presione Enter para clasificar automáticamente",
             max_chars=240,
             key="otro_motivo_solicitud",
-            placeholder="Ej: apuñalado, dolor en los testículos, resfriado leve sin fiebre, renovación de fórmula...",
+            placeholder="Describa el motivo de la consulta...",
             disabled=bloqueado,
             on_change=actualizar_triaje_en_sesion,
         ).strip()
 
     disc_auto, mod_auto, codigo_sugerido = evaluar_triaje_automatico(
-        elegido, otro_texto, edad, embarazada
+        elegido, otro_texto, edad, embarazada, adulto_mayor
     )
 
     clases = list(NOMBRE_CLASE)
@@ -445,7 +461,7 @@ def datos_triaje(bloqueado, edad):
         disabled=bloqueado,
         on_change=elegir_pestana_mesa,
         args=("Solicitudes",),
-        help="AURA asigna automáticamente la prioridad según síntoma, edad y embarazo. Puedes ajustarla manualmente si lo requieres.",
+        help="AURA asigna automáticamente la prioridad según síntoma, edad, adulto mayor y embarazo.",
     )
     with c_urg2:
         detalle_auto = f"Criterio: {disc_auto}"
