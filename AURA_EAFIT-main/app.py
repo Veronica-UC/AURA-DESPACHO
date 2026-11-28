@@ -20,7 +20,7 @@ from aura.turno import Turno
 
 
 def _buscar_asset(nombres_base):
-    extensiones = ("", ".png", ".jpg", ".jpeg", ".webp")
+    extensiones = ("", ".jpeg", ".jpg", ".png", ".webp")
     carpetas = (RAIZ, RAIZ.parent)
     for carpeta in carpetas:
         for base in nombres_base:
@@ -31,8 +31,8 @@ def _buscar_asset(nombres_base):
     return None
 
 
-LOGO_PATH = _buscar_asset(("AURA.jpeg", "AURA", "image_3.png", "image_3"))
-AMBULANCIA_PATH = _buscar_asset(("AMBULANCIA", "ambulancia", "AMBULANCIA.png", "AMBULANCIA.jpg", "AMBULANCIA.jpeg"))
+LOGO_PATH = _buscar_asset(("AURA.jpeg", "AURA", "aura.jpeg", "aura"))
+AMBULANCIA_PATH = _buscar_asset(("AMBULANCIA", "ambulancia", "AMBULACIA", "ambulacia"))
 
 st.set_page_config(
     page_title="AURA | Regulación Médica Asistida - Grupo emi",
@@ -43,7 +43,7 @@ componente_mapa = declare_component("aura_openfreemap", path=str(MAPA_WEB))
 
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
     html, body, [class*="css"] {
         font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
@@ -51,40 +51,119 @@ st.markdown("""
     }
 
     .stApp {
-        background-color: #F8FAFC;
+        background: radial-gradient(circle at top right, #FFF1F2 0%, #F8FAFC 42%, #F1F5F9 100%);
     }
 
-    /* Ajuste superior limpio sin ocultar la barra de herramientas de Streamlit */
     .block-container {
-        padding-top: 1.5rem !important;
+        padding-top: 1.4rem !important;
         padding-bottom: 3rem !important;
-        max-width: 1320px;
+        max-width: 1340px;
     }
 
-    /* Barra superior institucional estilo Grupo emi Rojo */
+    @keyframes pulso-emi {
+        0% { box-shadow: 0 0 0 0 rgba(255, 42, 42, 0.7); }
+        70% { box-shadow: 0 0 0 8px rgba(255, 42, 42, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(255, 42, 42, 0); }
+    }
+
+    /* Barra superior futurista Grupo emi */
     .emi-topbar {
-        background: linear-gradient(90deg, #900A14 0%, #B71C1C 100%);
+        background: linear-gradient(95deg, #1B2533 0%, #900A14 55%, #D32F2F 100%);
         color: #FFFFFF;
-        padding: 12px 24px;
-        font-size: 0.88rem;
-        font-weight: 500;
-        border-radius: 12px;
+        padding: 14px 26px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        border-radius: 16px;
         display: flex;
         justify-content: space-between;
         align-items: center;
         margin-bottom: 20px;
-        box-shadow: 0 6px 18px rgba(144, 10, 20, 0.18);
+        border-bottom: 2px solid #FF2A2A;
+        box-shadow: 0 10px 26px rgba(144, 10, 20, 0.24);
+    }
+
+    .emi-topbar-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        letter-spacing: 0.01em;
     }
 
     .emi-topbar span.badge {
-        background: rgba(255, 42, 42, 0.22);
+        background: rgba(27, 37, 51, 0.72);
         border: 1px solid #FF2A2A;
-        color: #FFD6D6;
-        padding: 4px 12px;
-        border-radius: 20px;
-        font-size: 0.76rem;
+        color: #FFE4E6;
+        padding: 5px 14px;
+        border-radius: 999px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.75rem;
         font-weight: 700;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.06em;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .emi-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #FF2A2A;
+        display: inline-block;
+        animation: pulso-emi 1.8s infinite;
+    }
+
+    /* Banner Hero Futurista con Ambulancia */
+    .emi-hero-banner {
+        background: linear-gradient(120deg, #1B2533 0%, #271018 52%, #900A14 100%);
+        border-radius: 20px;
+        padding: 22px 26px;
+        margin-bottom: 22px;
+        border: 1px solid rgba(255, 42, 42, 0.35);
+        box-shadow: 0 14px 32px rgba(27, 37, 51, 0.16);
+        color: #FFFFFF;
+    }
+
+    .emi-hero-kicker {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #FF6B6B;
+        margin-bottom: 6px;
+    }
+
+    .emi-hero-heading {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: #FFFFFF;
+        line-height: 1.2;
+        margin: 0 0 10px 0;
+    }
+
+    .emi-hero-text {
+        font-size: 0.94rem;
+        color: #E2E8F0;
+        line-height: 1.55;
+        margin: 0 0 14px 0;
+    }
+
+    .emi-hero-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .emi-hero-pill {
+        background: rgba(255, 255, 255, 0.09);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #F8FAFC;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 600;
     }
 
     /* Títulos estilo emi */
@@ -108,9 +187,9 @@ st.markdown("""
         color: #1B2533 !important;
     }
 
-    /* Sidebar institucional */
+    /* Sidebar institucional con Logo AURA */
     [data-testid="stSidebar"] {
-        background-color: #FFFFFF !important;
+        background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%) !important;
         border-right: 1px solid #E2E8F0 !important;
     }
 
@@ -119,33 +198,35 @@ st.markdown("""
         color: #FFFFFF;
         border-radius: 14px;
         padding: 14px 16px;
+        margin-top: 8px;
         margin-bottom: 12px;
-        box-shadow: 0 6px 16px rgba(144, 10, 20, 0.16);
+        border-left: 4px solid #FF2A2A;
+        box-shadow: 0 8px 18px rgba(144, 10, 20, 0.18);
     }
 
     .emi-sidebar-card h3 {
         color: #FFFFFF !important;
         margin: 0 !important;
         font-size: 1.35rem !important;
-        letter-spacing: 0.02em;
+        letter-spacing: 0.03em;
     }
 
     .emi-sidebar-card p {
-        color: #F1F5F9 !important;
-        font-size: 0.74rem !important;
+        color: #FFE4E6 !important;
+        font-size: 0.73rem !important;
         margin: 4px 0 0 0 !important;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.07em;
     }
 
     /* Contenedores blancos flotantes */
     [data-testid="stForm"] {
         background-color: #FFFFFF !important;
         border: 1px solid #E2E8F0 !important;
-        border-top: 3px solid #900A14 !important;
+        border-top: 4px solid #900A14 !important;
         border-radius: 16px !important;
-        padding: 1.1rem !important;
-        box-shadow: 0 8px 22px rgba(27, 37, 51, 0.04);
+        padding: 1.15rem !important;
+        box-shadow: 0 10px 26px rgba(27, 37, 51, 0.05);
     }
 
     .st-key-ubicacion, .st-key-atencion {
@@ -153,35 +234,35 @@ st.markdown("""
         border: 1px solid #E2E8F0 !important;
         border-top: 4px solid #D32F2F !important;
         border-radius: 16px !important;
-        padding: 0.45rem !important;
-        box-shadow: 0 10px 25px rgba(27, 37, 51, 0.05);
+        padding: 0.5rem !important;
+        box-shadow: 0 10px 28px rgba(27, 37, 51, 0.06);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     /* Botón Principal tipo Píldora (Rojo emi) */
     div.stButton > button[kind="primary"],
     div[data-testid="stFormSubmitButton"] > button[kind="primary"] {
-        background: linear-gradient(90deg, #900A14 0%, #D32F2F 100%) !important;
+        background: linear-gradient(90deg, #900A14 0%, #D32F2F 55%, #FF2A2A 100%) !important;
         color: #FFFFFF !important;
         border: none !important;
         border-radius: 50px !important;
         font-family: 'Plus Jakarta Sans', sans-serif !important;
         font-weight: 700 !important;
         font-size: 0.95rem !important;
-        padding: 0.65rem 1.8rem !important;
-        box-shadow: 0 6px 16px rgba(144, 10, 20, 0.25) !important;
+        padding: 0.65rem 1.85rem !important;
+        box-shadow: 0 8px 20px rgba(211, 47, 47, 0.3) !important;
         transition: all 0.25s ease !important;
     }
 
     div.stButton > button[kind="primary"]:hover:not(:disabled),
     div[data-testid="stFormSubmitButton"] > button[kind="primary"]:hover:not(:disabled) {
         background: linear-gradient(90deg, #1B2533 0%, #900A14 100%) !important;
-        transform: translateY(-1px);
-        box-shadow: 0 8px 20px rgba(27, 37, 51, 0.3) !important;
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(27, 37, 51, 0.35) !important;
     }
 
     div.stButton > button[kind="primary"]:disabled {
-        opacity: 0.48 !important;
+        opacity: 0.45 !important;
         box-shadow: none !important;
     }
 
@@ -195,35 +276,40 @@ st.markdown("""
         border-radius: 50px !important;
         font-family: 'Plus Jakarta Sans', sans-serif !important;
         font-weight: 600 !important;
-        padding: 0.52rem 1.4rem !important;
+        padding: 0.52rem 1.45rem !important;
         transition: all 0.2s ease !important;
     }
 
     div.stButton > button[kind="secondary"]:hover:not(:disabled),
     div[data-testid="stFormSubmitButton"] > button:hover:not(:disabled),
     div[data-testid="stDownloadButton"] > button:hover:not(:disabled) {
-        background-color: #FFF5F5 !important;
+        background-color: #FFF1F2 !important;
         color: #900A14 !important;
         border-color: #900A14 !important;
+        transform: translateY(-1px);
     }
 
     /* Métricas KPI con estilo futurista rojo */
     [data-testid="stMetric"] {
-        background-color: #FFFFFF !important;
-        border: 1px solid #E2E8F0 !important;
-        border-radius: 14px !important;
+        background: linear-gradient(145deg, #FFFFFF 0%, #FFF8F8 100%) !important;
+        border: 1px solid #FECDD3 !important;
+        border-radius: 16px !important;
         padding: 16px 20px !important;
         border-left: 5px solid #FF2A2A !important;
-        box-shadow: 0 6px 18px rgba(27, 37, 51, 0.05);
+        box-shadow: 0 8px 20px rgba(144, 10, 20, 0.06);
     }
 
     [data-testid="stMetricLabel"] p {
-        color: #475569 !important;
-        font-weight: 600 !important;
+        color: #64748B !important;
+        font-weight: 700 !important;
+        text-transform: uppercase;
+        font-size: 0.76rem !important;
+        letter-spacing: 0.04em;
     }
 
     [data-testid="stMetricValue"] {
         color: #1B2533 !important;
+        font-family: 'JetBrains Mono', 'Plus Jakarta Sans', sans-serif !important;
         font-weight: 800 !important;
     }
 
@@ -236,7 +322,7 @@ st.markdown("""
 
     button[data-baseweb="tab"][aria-selected="true"] {
         color: #900A14 !important;
-        border-bottom-color: #D32F2F !important;
+        border-bottom-color: #FF2A2A !important;
     }
 
     /* Badges semánticos de Triage Manchester - emi */
@@ -244,7 +330,7 @@ st.markdown("""
         display: inline-flex;
         align-items: center;
         gap: .6rem;
-        padding: .48rem .9rem;
+        padding: .5rem .95rem;
         background: var(--bg-card, #FFFFFF);
         border: 1px solid #E2E8F0;
         border-left: 5px solid var(--borde-izq, #D32F2F);
@@ -253,28 +339,31 @@ st.markdown("""
         font-size: .88rem;
         font-weight: 600;
         color: var(--texto-card, #1B2533);
+        box-shadow: 0 3px 10px rgba(27, 37, 51, 0.04);
     }
 
     .prioridad-emi b {
         border-radius: 8px;
-        padding: .15rem .55rem;
+        padding: .16rem .58rem;
         background: var(--emi);
         color: var(--tinta);
+        font-family: 'JetBrains Mono', sans-serif;
         font-weight: 800;
     }
 
     /* Tablas */
     [data-testid="stDataFrame"] {
         border: 1px solid #E2E8F0 !important;
-        border-radius: 12px !important;
+        border-radius: 14px !important;
         overflow: hidden;
         background: #FFFFFF;
+        box-shadow: 0 6px 18px rgba(27, 37, 51, 0.04);
     }
 </style>
 
 <div class="emi-topbar">
-    <div>🏥 <strong>AURA</strong> | Asignación Urgente y Regulación Asistida • Grupo emi · Medellín</div>
-    <div><span class="badge">● SISTEMA DE DESPACHO ACTIVO 24/7</span></div>
+    <div class="emi-topbar-title">🚑 <strong>AURA</strong> &nbsp;|&nbsp; Asignación Urgente y Regulación Asistida · Grupo emi</div>
+    <div><span class="badge"><span class="emi-dot"></span> TELEMETRÍA &amp; DESPACHO ACTIVO 24/7</span></div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -915,22 +1004,64 @@ def formulario_solicitud(turno, mundo, ubicacion):
     st.rerun()
 
 
+def despachar_movil_personalizada(turno, sid, opcion_elegida):
+    """Despacha la móvil elegida por el operador (ya sea la recomendada o una alternativa elegible)."""
+    sol = turno.servicios[sid]
+    movil_id = opcion_elegida["movil"]
+    movil = next((m for m in turno.flota if m["id"] == movil_id), None)
+    if movil is None:
+        turno.despachar(sid)
+        return
+
+    # Si coincide con la primera recomendada por el motor, ejecutamos el flujo estándar
+    plan_std = turno.proponer(sid)
+    asigs_std = plan_std.get("asignaciones") or []
+    if asigs_std and asigs_std[0]["movil"] == movil_id and len(asigs_std) == 1:
+        turno.despachar(sid)
+        return
+
+    # Asignación directa de la móvil alternativa seleccionada
+    if sid in turno.pendientes:
+        turno.pendientes.remove(sid)
+    eta = float(opcion_elegida["eta_total"])
+    duracion_atencion = 25.0 if sol.get("posible_traslado") else 18.0
+    movil["estado"] = "EN_RUTA"
+    movil["asignado_a"] = sid
+    movil["destino"] = sol["zona"]
+    movil["llegada_en"] = turno.ahora + eta
+    movil["libre_en"] = turno.ahora + eta + duracion_atencion
+    movil["carga"] = int(movil.get("carga", 0)) + 1
+    turno.bitacora.append({
+        "minuto": turno.ahora,
+        "evento": "DESPACHO_MANUAL_ALTERNATIVA",
+        "id": sid,
+        "movil": movil_id,
+        "tipo": opcion_elegida["tipo"],
+        "eta_min": round(eta, 1),
+    })
+
+
 def render_hero_emi():
-    if LOGO_PATH or AMBULANCIA_PATH:
-        with st.container(border=True):
-            col_logo, col_hero = st.columns([1.15, 1.35], vertical_alignment="center")
-            with col_logo:
-                if LOGO_PATH:
-                    st.image(str(LOGO_PATH), width="stretch")
-                st.markdown("""
-                <p style="font-size: 0.96rem; color: #334155; margin-top: 8px; line-height: 1.5;">
-                    Plataforma inteligente de <strong>triage clínico y despacho prehospitalario</strong> de Grupo emi.
-                    Optimizamos la asignación de ambulancias en Medellín y el Valle de Aburrá mediante rutas inteligentes y telemetría avanzada.
-                </p>
-                """, unsafe_allow_html=True)
-            with col_hero:
-                if AMBULANCIA_PATH:
-                    st.image(str(AMBULANCIA_PATH), width="stretch")
+    col_texto, col_amb = st.columns([1.35, 1.15], vertical_alignment="center")
+    with col_texto:
+        st.markdown("""
+        <div class="emi-hero-banner">
+            <div class="emi-hero-kicker">● CENTRO DE EXPERIENCIA Y REGULACIÓN MÉDICA · MEDELLÍN</div>
+            <h2 class="emi-hero-heading">Despacho Prehospitalario Inteligente en Tiempo Real</h2>
+            <p class="emi-hero-text">
+                Plataforma de <strong>triage clínico Manchester–emi y asignación dinámica de flota</strong>.
+                Optimizamos tiempos de respuesta vital, costos operativos y cobertura territorial en todo el Valle de Aburrá.
+            </p>
+            <div class="emi-hero-pills">
+                <span class="emi-hero-pill">⚡ Triaje Automático 01–06</span>
+                <span class="emi-hero-pill">🛰️ Rutas Viales en Vivo</span>
+                <span class="emi-hero-pill">🚑 Flota TAM · TAB · VMD</span>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+    with col_amb:
+        if AMBULANCIA_PATH:
+            st.image(str(AMBULANCIA_PATH), width="stretch")
 
 
 def vista_mesa(mundo, predictor, hist, esc):
@@ -1023,28 +1154,67 @@ def vista_mesa(mundo, predictor, hist, esc):
             st.info(plan["explicacion"])
             for aviso in plan["advertencias"]:
                 st.warning(aviso)
+
             seleccion = plan["asignaciones"]
-            if seleccion:
-                mostrar_alternativas(seleccion, mundo)
+            ranking = plan.get("ranking") or []
+            opciones_a_despachar = seleccion
+
+            if ranking:
+                with st.expander("Alternativas elegibles (puedes seleccionar otra móvil si lo deseas)"):
+                    mostrar_alternativas(ranking[:8], mundo)
+                    etiquetas_alt = {
+                        i: (
+                            f"{'⭐ Recomendada AURA · ' if i == 0 else f'Alternativa #{i+1} · '}"
+                            f"{op['movil']} ({op['tipo']}) · Sale de {mundo.nombre_zona[op['origen']]} · "
+                            f"ETA {round(op['eta_total'], 1)} min · Resp. {round(op['respuesta_min'], 1)} min · "
+                            f"${round(op['costo'] if op.get('costo') is not None else op['costo_llegada']):,} COP".replace(",", ".")
+                        )
+                        for i, op in enumerate(ranking[:8])
+                    }
+                    idx_elegida = st.selectbox(
+                        "Seleccionar móvil para despachar",
+                        list(etiquetas_alt.keys()),
+                        index=0,
+                        format_func=etiquetas_alt.get,
+                        key=f"selector_alternativa_{sid}",
+                        on_change=elegir_pestana_mesa,
+                        args=("Solicitudes",),
+                    )
+                    if idx_elegida > 0:
+                        opciones_a_despachar = [ranking[idx_elegida]]
+                        st.warning(
+                            f"Has seleccionado manualmente la alternativa **{ranking[idx_elegida]['movil']} ({ranking[idx_elegida]['tipo']})** "
+                            f"en lugar de la recomendación inicial."
+                        )
+
+            if opciones_a_despachar:
+                mostrar_alternativas(opciones_a_despachar, mundo)
                 if sid != primera:
                     st.caption(f"{primera} tiene prioridad para el siguiente despacho.")
                 if st.button("Confirmar despacho", type="primary", disabled=sid != primera):
-                    asigs = plan.get("asignaciones", [])
+                    asigs = opciones_a_despachar
+                    fue_manual = len(ranking) > 0 and asigs[0]["movil"] != (seleccion[0]["movil"] if seleccion else "")
                     registro_turno = st.session_state.setdefault("historial_asignaciones_turno", {})
                     registro_turno[sid] = {
-                        "tipo_cierre": "Despacho confirmado",
-                        "movil": ", ".join(a["movil"] for a in asigs) if asigs else "—",
-                        "tipo": ", ".join(a["tipo"] for a in asigs) if asigs else "—",
-                        "rol": ", ".join(ROL_TEXTO[a["rol"]] for a in asigs) if asigs else "—",
-                        "tripulacion": " / ".join(TRIPULACION_MOVIL.get(a["tipo"], a["tipo"]) for a in asigs) if asigs else "—",
-                        "origen": ", ".join(mundo.nombre_zona[a["origen"]] for a in asigs) if asigs else "—",
-                        "dist_km": round(sum(a["dist_km"] for a in asigs), 2) if asigs else None,
-                        "eta_total": round(min(a["eta_total"] for a in asigs), 1) if asigs else None,
-                        "respuesta_min": round(min(a["respuesta_min"] for a in asigs), 1) if asigs else None,
-                        "costo": round(sum((a["costo"] if a.get("costo") is not None else a["costo_llegada"]) for a in asigs)) if asigs else None,
-                        "explicacion": plan.get("explicacion", ""),
+                        "tipo_cierre": "Despacho alternativa elegida" if fue_manual else "Despacho confirmado",
+                        "movil": ", ".join(a["movil"] for a in asigs),
+                        "tipo": ", ".join(a["tipo"] for a in asigs),
+                        "rol": ", ".join(ROL_TEXTO[a["rol"]] for a in asigs),
+                        "tripulacion": " / ".join(TRIPULACION_MOVIL.get(a["tipo"], a["tipo"]) for a in asigs),
+                        "origen": ", ".join(mundo.nombre_zona[a["origen"]] for a in asigs),
+                        "dist_km": round(sum(a["dist_km"] for a in asigs), 2),
+                        "eta_total": round(min(a["eta_total"] for a in asigs), 1),
+                        "respuesta_min": round(min(a["respuesta_min"] for a in asigs), 1),
+                        "costo": round(sum((a["costo"] if a.get("costo") is not None else a["costo_llegada"]) for a in asigs)),
+                        "explicacion": (
+                            f"Asignación manual de alternativa {asigs[0]['movil']} ({asigs[0]['tipo']}) por criterio del despachador."
+                            if fue_manual else plan.get("explicacion", "")
+                        ),
                     }
-                    turno.despachar(sid)
+                    if fue_manual:
+                        despachar_movil_personalizada(turno, sid, asigs[0])
+                    else:
+                        turno.despachar(sid)
                     elegir_pestana_mesa("Solicitudes")
                     resetear_formulario_completo()
                     st.session_state.foco_mapa_solicitud = sid
@@ -1071,9 +1241,6 @@ def vista_mesa(mundo, predictor, hist, esc):
                 resetear_formulario_completo()
                 st.session_state.accion = f"Orientación telefónica de {sid} registrada. Formulario listo y trazabilidad guardada en Bitácora."
                 st.rerun()
-            if plan["ranking"]:
-                with st.expander("Alternativas elegibles"):
-                    mostrar_alternativas(plan["ranking"][:8], mundo)
 
     with flota:
         vista_flota(turno, mundo)
