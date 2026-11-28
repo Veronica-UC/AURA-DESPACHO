@@ -1,6 +1,7 @@
 """AURA. Mesa de despacho y simulación de los casos ficticios de EstudIA."""
 
 import math
+import re
 import unicodedata
 from uuid import uuid4
 import pandas as pd
@@ -70,7 +71,7 @@ TRIAJE_CATALOGO = {
     "Problemas oculares leves (ojo rojo sin dolor ni pérdida visual)": ("Problemas oculares · Ojo rojo sin dolor ni pérdida visual", "06"),
     "Control médico / revisión de exámenes o medicamentos": ("Adulto con mal estado general · Sin discriminadores de mayor nivel", "06"),
     "Solicitud administrativa (fórmula médica / incapacidad / certificado)": ("Solicitud administrativa · Renovación de fórmula", "06"),
-    "Otro": ("Pendiente de descripción", "03"),
+    "Otro": ("Pendiente de descripción", "06"),
 }
 
 SUBIR_NIVEL = {"06": "03", "03": "07", "07": "02", "02": "01", "01": "01"}
@@ -89,10 +90,16 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada):
         discriminador, codigo = TRIAJE_CATALOGO[motivo]
     else:
         relato = _normalizar(texto_libre or "").strip()
+        relato_limpio = re.sub(
+            r"\b(sin|no tiene|no presenta)\s+(dolor|fiebre|sangrado|perdida visual|dificultad)\b",
+            "",
+            relato,
+        )
+
         if not relato:
             discriminador = "Escribe el síntoma y presiona Enter para clasificar"
-            codigo = "03"
-        elif any(p in relato for p in [
+            codigo = "06"
+        elif any(p in relato_limpio for p in [
             "apunal", "punal", "cuchill", "navaj", "machet", "arma blanca", "herida penetrante",
             "dispar", "bala", "tiro", "balead", "hemorrag", "desangr", "sangrado abundante",
             "paro", "no respira", "sin pulso", "inconsciente", "no responde", "no despierta",
@@ -100,7 +107,7 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada):
         ]):
             discriminador = "Hemorragia / Trauma penetrante / Riesgo vital (Homologado EMI 01)"
             codigo = "01"
-        elif any(p in relato for p in [
+        elif any(p in relato_limpio for p in [
             "testicul", "escroto", "torsion", "pecho", "precordial", "torac",
             "desmayo", "perdio el conocimiento", "azucar", "hipoglicem", "intoxic",
             "sobredosis", "envenen", "quemadur", "fractura expuesta", "no puede respirar",
@@ -109,22 +116,28 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada):
             discriminador = "Urgencia mayor / Dolor agudo de alto riesgo (Homologado EMI 02)"
             codigo = "02"
         elif any(p in relato for p in [
+            "banal", "no urgente", "orientacion", "resfriado", "gripa", "moco", "congestion leve",
+            "acidez", "gastritis leve", "malestar leve", "larga evolucion",
+            "formula", "certificado", "incapacidad", "renovacion", "tramite", "administrativ",
+            "control", "revision de examen", "examenes", "medicamento",
+            "ojo rojo", "picazon leve", "brote leve", "erupcion leve", "sin alarma", "sintoma leve"
+        ]) and not any(a in relato_limpio for a in ["fuerte", "intenso", "severo", "fiebre alta", "sangr", "fractura", "desmayo"]):
+            discriminador = "Consulta banal / No urgente (Homologado EMI 06)"
+            codigo = "06"
+        elif any(p in relato_limpio for p in [
             "herida", "cortad", "sutura", "sangr", "caida", "golpe", "fractura",
             "presion", "hipertens", "vomito", "diarrea", "deshidrat", "ansiedad",
             "abdomen", "estomago", "apendic", "colico", "dolor fuerte", "dolor moderado"
         ]):
             discriminador = "Heridas / Dolor moderado / Requiere valoración pronta (Homologado EMI 07)"
             codigo = "07"
-        elif any(p in relato for p in [
-            "banal", "resfriado", "gripa", "moco", "acidez", "gastritis leve",
-            "formula", "certificado", "incapacidad", "renovacion", "tramite",
-            "control", "examen", "ojo rojo sin dolor"
-        ]) and "dolor" not in relato and "fiebre" not in relato and "sangr" not in relato:
-            discriminador = "Solicitud administrativa / Consulta banal sin alarma (Homologado EMI 06)"
-            codigo = "06"
-        elif "dolor" in relato:
-            discriminador = "Dolor reportado sin signo vital crítico (Homologado EMI 07)"
-            codigo = "07"
+        elif "dolor" in relato_limpio:
+            if "leve" in relato_limpio:
+                discriminador = "Dolor leve sin signos de alarma (Homologado EMI 06)"
+                codigo = "06"
+            else:
+                discriminador = "Dolor reportado sin signo vital crítico (Homologado EMI 07)"
+                codigo = "07"
         else:
             discriminador = "Consulta médica general por valoración (Homologado EMI 03)"
             codigo = "03"
@@ -410,7 +423,7 @@ def datos_triaje(bloqueado, edad):
             "Describa el síntoma y presione Enter para clasificar automáticamente",
             max_chars=240,
             key="otro_motivo_solicitud",
-            placeholder="Ej: apuñalado, dolor en los testículos, resfriado leve sin fiebre...",
+            placeholder="Ej: apuñalado, dolor en los testículos, resfriado leve sin fiebre, renovación de fórmula...",
             disabled=bloqueado,
             on_change=actualizar_triaje_en_sesion,
         ).strip()
