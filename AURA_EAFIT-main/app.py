@@ -293,30 +293,79 @@ def ficha_solicitud(sol, mundo):
         columna.text(str(valor))
 
 
-def mostrar_detalle_asignacion(sol, plan, mundo, titulo="Detalle completo de la asignación"):
-    asignaciones = plan.get("asignaciones") or []
-    with st.container(border=True):
-        st.markdown(f"#### {titulo}")
-        if asignaciones:
-            for idx, a in enumerate(asignaciones, start=1):
-                if len(asignaciones) > 1:
-                    st.caption(f"Unidad #{idx} · {ROL_TEXTO[a['rol']]}")
-                c1, c2, c3, c4 = st.columns(4)
-                c1.metric("Móvil asignada", f"{a['movil']} ({a['tipo']})")
-                c2.metric("Llegada estimada (ETA)", f"{round(a['eta_total'], 1)} min")
-                c3.metric("Respuesta total vs Meta", f"{round(a['respuesta_min'], 1)} / {OBJETIVO_MIN[sol['clase']]} min")
-                costo_val = a["costo"] if a.get("costo") is not None else a["costo_llegada"]
-                c4.metric("Costo estimado", f"${round(costo_val):,} COP".replace(",", "."))
+def construir_bitacora_seguimiento(turno, mundo):
+    """Construye tabla maestra completa de solicitudes, asignaciones y trazabilidad para auditoría."""
+    registro_asignaciones = st.session_state.get("historial_asignaciones_turno", {})
+    filas = []
+    for sid, sol in turno.servicios.items():
+        asig = registro_asignaciones.get(sid, {})
+        movil_activa = next((m for m in turno.flota if m.get("asignado_a") == sid), None)
+        movil_reserva = next((m for m in turno.flota if m.get("reserva") and m["reserva"]["sol"]["id"] == sid), None)
 
-                d1, d2, d3 = st.columns(3)
-                d1.caption("Tripulación y capacidad")
-                d1.text(TRIPULACION_MOVIL.get(a["tipo"], a["tipo"]))
-                d2.caption("Origen y distancia")
-                d2.text(f"Sale de {mundo.nombre_zona[a['origen']]} · {round(a['dist_km'], 2)} km")
-                d3.caption("Acción y estado operativo")
-                d3.text(f"{a['tipo_opcion']} · {ROL_TEXTO[a['rol']]} (Carga: {a['carga']})")
+        if sol.get("cancelada_en") is not None:
+            estado_op = f"Cancelada (min {round(sol['cancelada_en'], 1)})"
+        elif sol.get("estado_especial") == "ORIENTACION_TELEFONICA" or asig.get("tipo_cierre") == "Orientación telefónica":
+            estado_op = "Resuelta por orientación telefónica"
+        elif sol.get("estado_especial"):
+            estado_op = str(sol["estado_especial"])
+        elif sid in turno.pendientes:
+            estado_op = "En cola pendiente de despacho"
+        elif movil_activa:
+            estado_op = f"En atención / ruta ({movil_activa['estado']})"
+        elif movil_reserva:
+            estado_op = f"Con preasignación ({movil_reserva['id']})"
+        elif asig:
+            estado_op = "Despachada / Finalizada"
         else:
-            st.info(plan.get("explicacion", "Sin móvil asignada."))
+            estado_op = "Registrada"
+
+        hora_llegada = (turno.inicio + pd.Timedelta(minutes=float(sol["llegada"]))).strftime("%d/%m/%Y %H:%M")
+        coords = f"{sol['punto_direccion'][0]:.6f}, {sol['punto_direccion'][1]:.6f}" if sol.get("punto_direccion") else "—"
+        traslado_txt = (
+            "Confirmado" if sol.get("posible_traslado") is True
+            else ("No se prevé" if sol.get("posible_traslado") is False else "Según motivo")
+        )
+        meta_min = OBJETIVO_MIN.get(sol["clase"])
+        resp_min = asig.get("respuesta_min")
+        cumple_txt = (
+            ("Sí" if resp_min <= meta_min else "No")
+            if (resp_min is not None and meta_min is not None)
+            else ("Sí (Telefónica)" if estado_op == "Resuelta por orientación telefónica" else "—")
+        )
+
+        filas.append({
+            "ID Solicitud": sid,
+            "Estado seguimiento": estado_op,
+            "Hora solicitud": hora_llegada,
+            "Minuto llegada": round(float(sol["llegada"]), 2),
+            "Prioridad EMI": NOMBRE_CLASE[sol["clase"]],
+            "Manchester": MANCHESTER[sol["clase"]]["nombre"],
+            "Motivo de consulta": sol.get("motivo") or "—",
+            "Criterio / Discriminador": sol.get("discriminador") or "—",
+            "Modificador riesgo": sol.get("modificador") or "Ninguno",
+            "Paciente": sol.get("nombre") or "—",
+            "Documento / ID": sol.get("documento") or "—",
+            "Teléfono": sol.get("telefono") or "—",
+            "Edad (años)": sol["edad"] if sol.get("edad") is not None else "—",
+            "Zona operativa": mundo.nombre_zona.get(sol["zona"], sol["zona"]),
+            "Dirección": sol.get("direccion") or "—",
+            "Referencia / Barrio": sol.get("referencia") or "—",
+            "Coordenadas": coords,
+            "Traslado": traslado_txt,
+            "Móvil asignada": asig.get("movil") or (movil_activa["id"] if movil_activa else "—"),
+            "Tipo móvil": asig.get("tipo") or (movil_activa["tipo"] if movil_activa else "—"),
+            "Rol operativo": asig.get("rol") or "—",
+            "Tripulación": asig.get("tripulacion") or "—",
+            "Zona salida móvil": asig.get("origen") or "—",
+            "Distancia (km)": asig.get("dist_km") if asig.get("dist_km") is not None else "—",
+            "ETA llegada (min)": asig.get("eta_total") if asig.get("eta_total") is not None else "—",
+            "Respuesta total (min)": resp_min if resp_min is not None else "—",
+            "Meta EMI (min)": meta_min,
+            "Cumple meta": cumple_txt,
+            "Costo estimado (COP)": asig.get("costo") if asig.get("costo") is not None else "—",
+            "Observación / Resolución": asig.get("explicacion") or "—",
+        })
+    return pd.DataFrame(filas)
 
 
 def rotulo_territorial(mundo, zona):
@@ -611,7 +660,6 @@ def formulario_solicitud(turno, mundo, ubicacion):
         return
     st.session_state.contador = contador
     st.session_state.foco_mapa_solicitud = sid
-    st.session_state.pop("ultimo_comprobante_despacho", None)
     st.session_state.accion = f"{sid} ingresó a la cola con prioridad {clase} en {mundo.nombre_zona[ubicacion['zona']]}."
     st.session_state.limpiar_solicitud = True
     st.rerun()
@@ -645,7 +693,7 @@ def vista_mesa(mundo, predictor, hist, esc):
             st.session_state.turno = Turno(mundo, predictor, inicio, motor.crear_flota_base(mundo), hist,
                                            POLITICA_CRITERIOS)
             st.session_state.update(contador=0, escenario_en_mesa=None, limpiar_solicitud=True)
-            st.session_state.pop("ultimo_comprobante_despacho", None)
+            st.session_state.pop("historial_asignaciones_turno", None)
             st.session_state.mapa_revision = uuid4().hex
             st.rerun()
 
@@ -657,7 +705,7 @@ def vista_mesa(mundo, predictor, hist, esc):
             nuevo = iniciar_escenario(mundo, predictor, hist, esc, caso, POLITICA_CRITERIOS)
             nuevo.avanzar(0, automatico=False)
             st.session_state.update(turno=nuevo, contador=0, escenario_en_mesa=caso, limpiar_solicitud=True)
-            st.session_state.pop("ultimo_comprobante_despacho", None)
+            st.session_state.pop("historial_asignaciones_turno", None)
             st.session_state.mapa_revision = uuid4().hex
             st.rerun()
         if st.button("Siguiente evento", disabled=not turno.agenda, width="stretch"):
@@ -681,28 +729,15 @@ def vista_mesa(mundo, predictor, hist, esc):
     seleccion_despacho = None
 
     with despacho:
-        comprobante = st.session_state.get("ultimo_comprobante_despacho")
-        if comprobante:
-            sol_conf, plan_conf, tipo_cierre = comprobante
-            with st.container(border=True):
-                c_tit, c_btn = st.columns([4, 1], vertical_alignment="center")
-                c_tit.markdown(f"#### ✅ {tipo_cierre} · {sol_conf['id']}")
-                if c_btn.button("Cerrar resumen", key="cerrar_comprobante"):
-                    st.session_state.pop("ultimo_comprobante_despacho", None)
-                    st.rerun()
-                ficha_solicitud(sol_conf, mundo)
-                if plan_conf:
-                    mostrar_detalle_asignacion(sol_conf, plan_conf, mundo, titulo="Móvil y recursos asignados")
-
         st.subheader("Nueva solicitud")
         limpiar_borrador_solicitud()
         with st.container(border=True, key="ubicacion"):
             ubicacion = localizar_solicitud(mundo)
         formulario_solicitud(turno, mundo, ubicacion)
 
-        st.subheader("Recomendación y asignación")
+        st.subheader("Recomendación")
         if not cola:
-            st.caption("La cola está vacía. Ingresa una nueva solicitud arriba para asignar una móvil.")
+            st.caption("La cola está vacía.")
         else:
             primera = next((sid for sid in cola if planes[sid]["estado"] == "ASIGNAR"), None)
             sid = st.selectbox("Solicitud en cola", cola,
@@ -721,39 +756,51 @@ def vista_mesa(mundo, predictor, hist, esc):
                 st.warning(aviso)
             seleccion = plan["asignaciones"]
             if seleccion:
-                mostrar_detalle_asignacion(sol, plan, mundo, titulo="Resumen de móvil recomendada")
                 mostrar_alternativas(seleccion, mundo)
                 if sid != primera:
                     st.caption(f"{primera} tiene prioridad para el siguiente despacho.")
                 if st.button("Confirmar despacho", type="primary", disabled=sid != primera):
-                    sol_snapshot = dict(sol)
-                    plan_snapshot = {
+                    asigs = plan.get("asignaciones", [])
+                    registro_turno = st.session_state.setdefault("historial_asignaciones_turno", {})
+                    registro_turno[sid] = {
+                        "tipo_cierre": "Despacho confirmado",
+                        "movil": ", ".join(a["movil"] for a in asigs) if asigs else "—",
+                        "tipo": ", ".join(a["tipo"] for a in asigs) if asigs else "—",
+                        "rol": ", ".join(ROL_TEXTO[a["rol"]] for a in asigs) if asigs else "—",
+                        "tripulacion": " / ".join(TRIPULACION_MOVIL.get(a["tipo"], a["tipo"]) for a in asigs) if asigs else "—",
+                        "origen": ", ".join(mundo.nombre_zona[a["origen"]] for a in asigs) if asigs else "—",
+                        "dist_km": round(sum(a["dist_km"] for a in asigs), 2) if asigs else None,
+                        "eta_total": round(min(a["eta_total"] for a in asigs), 1) if asigs else None,
+                        "respuesta_min": round(min(a["respuesta_min"] for a in asigs), 1) if asigs else None,
+                        "costo": round(sum((a["costo"] if a.get("costo") is not None else a["costo_llegada"]) for a in asigs)) if asigs else None,
                         "explicacion": plan.get("explicacion", ""),
-                        "asignaciones": [dict(a) for a in plan.get("asignaciones", [])],
                     }
                     turno.despachar(sid)
                     elegir_pestana_mesa("Solicitudes")
                     resetear_formulario_completo()
                     st.session_state.foco_mapa_solicitud = sid
-                    moviles_txt = ", ".join(f"{a['movil']} ({a['tipo']})" for a in plan_snapshot["asignaciones"])
-                    st.session_state.ultimo_comprobante_despacho = (
-                        sol_snapshot,
-                        plan_snapshot,
-                        f"Despacho confirmado ({moviles_txt})",
-                    )
-                    st.session_state.accion = f"Despacho de {sid} confirmado ({moviles_txt}). Formulario listo para nueva solicitud."
+                    moviles_txt = ", ".join(f"{a['movil']} ({a['tipo']})" for a in asigs)
+                    st.session_state.accion = f"Despacho de {sid} confirmado ({moviles_txt}). Formulario listo y trazabilidad guardada en Bitácora."
                     st.rerun()
             if sol["clase"] == "06" and st.button("Registrar orientación telefónica"):
-                sol_snapshot = dict(sol)
+                registro_turno = st.session_state.setdefault("historial_asignaciones_turno", {})
+                registro_turno[sid] = {
+                    "tipo_cierre": "Orientación telefónica",
+                    "movil": "No requiere móvil",
+                    "tipo": "Orientación telefónica",
+                    "rol": "Resolución remota",
+                    "tripulacion": "Médico / Paramédico de triaje",
+                    "origen": "Centro de experiencia",
+                    "dist_km": 0.0,
+                    "eta_total": 0.0,
+                    "respuesta_min": round(float(turno.ahora - sol["llegada"]), 1),
+                    "costo": 0,
+                    "explicacion": "Resuelta mediante orientación médica telefónica (Protocolo EMI 06).",
+                }
                 turno.resolver_telefono(sid)
                 elegir_pestana_mesa("Solicitudes")
                 resetear_formulario_completo()
-                st.session_state.ultimo_comprobante_despacho = (
-                    sol_snapshot,
-                    {"explicacion": "Resolución por orientación médica telefónica sin despacho de móvil (Protocolo EMI 06).", "asignaciones": []},
-                    "Orientación telefónica registrada",
-                )
-                st.session_state.accion = f"Orientación telefónica de {sid} registrada. Formulario listo para nueva solicitud."
+                st.session_state.accion = f"Orientación telefónica de {sid} registrada. Formulario listo y trazabilidad guardada en Bitácora."
                 st.rerun()
             if plan["ranking"]:
                 with st.expander("Alternativas elegibles"):
@@ -762,18 +809,51 @@ def vista_mesa(mundo, predictor, hist, esc):
     with flota:
         vista_flota(turno, mundo)
     with historial:
+        st.subheader("Seguimiento integral de solicitudes y asignaciones")
         if turno.servicios:
-            with st.expander("Solicitudes del turno"):
+            df_seguimiento = construir_bitacora_seguimiento(turno, mundo)
+            tabla(df_seguimiento)
+            st.download_button(
+                "Descargar seguimiento completo (CSV)",
+                df_seguimiento.to_csv(index=False).encode("utf-8-sig"),
+                "bitacora_seguimiento_completo.csv",
+            )
+            with st.expander("Inspeccionar ficha individual de una solicitud"):
                 sid = st.selectbox("Solicitud registrada", list(turno.servicios), index=None,
                                    on_change=elegir_pestana_mesa, args=("Bitácora",))
                 if sid:
                     ficha_solicitud(turno.servicios[sid], mundo)
-        if turno.bitacora:
-            d = pd.DataFrame(turno.bitacora)
-            tabla(d.round({"minuto": 2}))
-            st.download_button("Descargar bitácora", d.to_csv(index=False).encode("utf-8-sig"), "bitacora_turno.csv")
         else:
-            st.caption("La bitácora se actualiza al ingresar solicitudes, despachar o registrar un evento.")
+            st.caption("Aún no hay solicitudes registradas en el turno.")
+
+        st.divider()
+        st.subheader("Cronología detallada de eventos del turno")
+        if turno.bitacora:
+            registro_turno = st.session_state.get("historial_asignaciones_turno", {})
+            eventos_enriquecidos = []
+            for ev in turno.bitacora:
+                fila_ev = dict(ev)
+                sid_ev = fila_ev.get("id") or fila_ev.get("solicitud")
+                if sid_ev and sid_ev in turno.servicios:
+                    s_ev = turno.servicios[sid_ev]
+                    asig_ev = registro_turno.get(sid_ev, {})
+                    fila_ev["Hora turno"] = (turno.inicio + pd.Timedelta(minutes=float(fila_ev.get("minuto", 0)))).strftime("%d/%m/%Y %H:%M")
+                    fila_ev["Prioridad"] = NOMBRE_CLASE.get(s_ev["clase"], s_ev["clase"])
+                    fila_ev["Paciente"] = s_ev.get("nombre") or "—"
+                    fila_ev["Documento"] = s_ev.get("documento") or "—"
+                    fila_ev["Zona"] = mundo.nombre_zona.get(s_ev["zona"], s_ev["zona"])
+                    fila_ev["Dirección"] = s_ev.get("direccion") or "—"
+                    fila_ev["Motivo"] = s_ev.get("motivo") or "—"
+                    fila_ev["Móvil asignada"] = asig_ev.get("movil", "—")
+                    fila_ev["Costo (COP)"] = asig_ev.get("costo", "—")
+                eventos_enriquecidos.append(fila_ev)
+            d = pd.DataFrame(eventos_enriquecidos)
+            if "minuto" in d.columns:
+                d["minuto"] = d["minuto"].round(2)
+            tabla(d)
+            st.download_button("Descargar cronología de eventos (CSV)", d.to_csv(index=False).encode("utf-8-sig"), "bitacora_eventos.csv")
+        else:
+            st.caption("La bitácora de eventos se actualiza al ingresar solicitudes, despachar o registrar novedades.")
 
     with mapa:
         vista_mapa(turno, mundo, planes, seleccion_despacho)
