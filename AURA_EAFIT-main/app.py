@@ -1,5 +1,6 @@
 """AURA. Mesa de despacho y simulación de los casos ficticios de EstudIA."""
 
+import base64
 import inspect
 import math
 from pathlib import Path
@@ -38,96 +39,215 @@ st.set_page_config(
 )
 componente_mapa = declare_component("aura_openfreemap", path=str(MAPA_WEB))
 
+
+def _logo_data_uri(path):
+    if not path or not path.is_file():
+        return None
+    ext = path.suffix.lower().lstrip(".")
+    mime = "image/jpeg" if ext in ("jpg", "jpeg") else f"image/{ext or 'png'}"
+    encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{encoded}"
+
+
+LOGO_URI = _logo_data_uri(LOGO_PATH)
+
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
-    /* Tipografía global en negro nítido */
-    html, body, [class*="css"], p, span, div, li, td, th, caption, small {
-        font-family: 'Inter', sans-serif;
-        color: #111827;
+    :root {
+        --red-top: #E11D2A;
+        --red-btn: #E62E3D;
+        --red-btn-hover: #C41E2C;
+        --dark-hero: #171A21;
+        --dark-card: #1F242D;
+        --page-bg: #F6F7F9;
+        --card-bg: #FFFFFF;
+        --border-soft: #E5E7EB;
+        --ink-main: #181B20;
+        --ink-muted: #5B6472;
     }
 
-    /* Fondo Rojo Futurista Pro: gradiente radial suave + malla técnica HUD */
+    html, body, [class*="css"] {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        color: var(--ink-main);
+    }
+
     .stApp {
-        background-color: #FFF8F8;
-        background-image:
-            radial-gradient(circle at 12% 8%, rgba(220, 38, 38, 0.11) 0%, transparent 42%),
-            radial-gradient(circle at 88% 18%, rgba(185, 28, 28, 0.09) 0%, transparent 45%),
-            radial-gradient(circle at 50% 95%, rgba(239, 68, 68, 0.08) 0%, transparent 50%),
-            linear-gradient(rgba(200, 16, 46, 0.035) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(200, 16, 46, 0.035) 1px, transparent 1px);
-        background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px;
-        background-attachment: fixed;
+        background-color: var(--page-bg);
     }
 
-    /* Barra superior transparente */
     header[data-testid="stHeader"] {
-        background: rgba(255, 248, 248, 0.72) !important;
-        backdrop-filter: blur(10px);
+        background-color: var(--red-top) !important;
+        height: 2.35rem !important;
+        min-height: 2.35rem !important;
+    }
+
+    header[data-testid="stHeader"] * {
+        color: #FFFFFF !important;
     }
 
     .block-container {
-        max-width: 1340px;
-        padding-top: 2.2rem;
+        max-width: 1320px;
+        padding-top: 1.1rem;
         padding-bottom: 3rem;
     }
 
-    /* Todos los títulos y subtítulos en Negro Ejecutivo */
-    h1, h2 {
+    /* Barra superior blanca estilo sitio de emergencias */
+    .aura-topbar {
+        background-color: #FFFFFF;
+        border-bottom: 1px solid var(--border-soft);
+        border-radius: 10px;
+        padding: 0.7rem 1.25rem;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        box-shadow: 0 2px 8px rgba(24, 27, 32, 0.05);
+    }
+
+    .aura-topbar-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+    }
+
+    .aura-topbar-logo {
+        height: 44px;
+        width: auto;
+        max-width: 140px;
+        object-fit: contain;
+        border-radius: 6px;
+        background: #FFFFFF;
+    }
+
+    .aura-topbar-title {
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 800;
+        font-size: 1.05rem;
+        color: var(--ink-main);
+        line-height: 1.15;
+        margin: 0;
+    }
+
+    .aura-topbar-sub {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--ink-muted);
+        margin: 0.1rem 0 0 0;
+    }
+
+    .aura-topbar-badge {
+        background-color: var(--red-btn);
+        color: #FFFFFF;
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.45rem 0.95rem;
+        border-radius: 999px;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+    }
+
+    /* Hero oscuro con acento rojo y degradado lateral */
+    .aura-hero {
+        position: relative;
+        background: linear-gradient(95deg, #12151B 0%, #1C2029 52%, rgba(225, 29, 42, 0.24) 100%);
+        border-radius: 14px;
+        padding: 1.85rem 2.1rem;
+        margin-bottom: 1.15rem;
+        border: 1px solid #2A2F3A;
+        overflow: hidden;
+        box-shadow: 0 10px 24px rgba(18, 21, 27, 0.14);
+    }
+
+    .aura-hero-kicker {
+        display: inline-block;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #FF6B78;
+        letter-spacing: 0.04em;
+        margin-bottom: 0.45rem;
+    }
+
+    .aura-hero h1, .aura-hero h2 {
         font-family: 'Montserrat', sans-serif !important;
-        color: #090D16 !important;
+        color: #FFFFFF !important;
         font-weight: 800 !important;
-        letter-spacing: -0.025em;
+        font-size: 1.85rem !important;
+        line-height: 1.18 !important;
+        margin: 0 0 0.55rem 0 !important;
+    }
+
+    .aura-hero p {
+        color: #E5E7EB !important;
+        font-size: 0.94rem;
+        max-width: 720px;
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    h1 {
+        font-family: 'Montserrat', sans-serif !important;
+        color: var(--ink-main) !important;
+        font-weight: 800 !important;
+        font-size: 1.65rem !important;
+        letter-spacing: -0.02em;
+    }
+
+    h2 {
+        font-family: 'Montserrat', sans-serif !important;
+        color: var(--ink-main) !important;
+        font-weight: 700 !important;
+        font-size: 1.2rem !important;
+        margin-top: 1rem !important;
     }
 
     h3, h4 {
         font-family: 'Plus Jakarta Sans', sans-serif !important;
-        color: #111827 !important;
+        color: var(--ink-main) !important;
         font-weight: 700 !important;
+        font-size: 1rem !important;
     }
 
-    /* Etiquetas de formularios y widgets en negro */
-    label, [data-testid="stWidgetLabel"] p, [data-testid="stCaptionContainer"] p {
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
+    label, [data-testid="stWidgetLabel"] p {
+        font-size: 0.84rem !important;
         font-weight: 600 !important;
-        color: #111827 !important;
+        color: var(--ink-main) !important;
     }
 
-    /* Sidebar futurista con degradado rojo elegante */
+    [data-testid="stCaptionContainer"] p {
+        color: var(--ink-muted) !important;
+        font-size: 0.8rem !important;
+    }
+
+    /* Sidebar limpio con logo y navegación */
     [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #FFF1F2 0%, #FFE4E6 52%, #FECDD3 100%) !important;
-        border-right: 1px solid rgba(200, 16, 46, 0.22) !important;
-        box-shadow: 4px 0 24px rgba(139, 0, 0, 0.06);
+        background-color: #FFFFFF !important;
+        border-right: 1px solid var(--border-soft) !important;
     }
 
-    [data-testid="stSidebar"] * {
-        color: #111827 !important;
-    }
-
-    /* Contenedor limpio del logotipo en sidebar */
     [data-testid="stSidebar"] img {
-        background: #FFFFFF;
-        padding: 0.45rem;
-        border-radius: 14px;
-        border: 1px solid rgba(200, 16, 46, 0.22);
-        box-shadow: 0 8px 20px rgba(185, 28, 28, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
-        margin-bottom: 0.85rem;
+        border-radius: 10px;
+        border: 1px solid var(--border-soft);
+        margin-bottom: 0.65rem;
     }
 
-    /* Botón Principal (Acción de Urgencia / Despacho) */
+    /* Botón principal en rojo tipo píldora/redondeado */
     div.stButton > button[kind="primary"],
     div[data-testid="stFormSubmitButton"] > button[kind="primary"] {
-        background: linear-gradient(135deg, #991B1B 0%, #DC2626 55%, #EF4444 100%) !important;
+        background-color: var(--red-btn) !important;
         color: #FFFFFF !important;
-        border: 1px solid rgba(255, 255, 255, 0.25) !important;
-        border-radius: 10px !important;
+        border: none !important;
+        border-radius: 8px !important;
         font-family: 'Montserrat', sans-serif !important;
         font-weight: 700 !important;
-        letter-spacing: 0.01em;
-        padding: 0.62rem 1.25rem !important;
-        box-shadow: 0 6px 16px rgba(220, 38, 38, 0.32), 0 0 12px rgba(239, 68, 68, 0.18) !important;
-        transition: all 0.2s ease-in-out !important;
+        font-size: 0.85rem !important;
+        padding: 0.55rem 1.25rem !important;
+        box-shadow: 0 4px 12px rgba(230, 46, 61, 0.25) !important;
+        transition: background-color 0.15s ease, transform 0.15s ease !important;
     }
 
     div.stButton > button[kind="primary"] p,
@@ -138,9 +258,8 @@ st.markdown("""
 
     div.stButton > button[kind="primary"]:hover:not(:disabled),
     div[data-testid="stFormSubmitButton"] > button[kind="primary"]:hover:not(:disabled) {
+        background-color: var(--red-btn-hover) !important;
         transform: translateY(-1px);
-        background: linear-gradient(135deg, #7F1D1D 0%, #B91C1C 60%, #DC2626 100%) !important;
-        box-shadow: 0 8px 22px rgba(185, 28, 28, 0.42) !important;
     }
 
     div.stButton > button[kind="primary"]:disabled {
@@ -148,144 +267,131 @@ st.markdown("""
         box-shadow: none !important;
     }
 
-    /* Botón Secundario con texto negro y acento rojo tech */
+    /* Botones secundarios y descarga */
     div.stButton > button[kind="secondary"],
     div[data-testid="stFormSubmitButton"] > button,
     div[data-testid="stDownloadButton"] > button {
-        background: rgba(255, 255, 255, 0.9) !important;
-        color: #111827 !important;
-        border: 1.5px solid rgba(200, 16, 46, 0.45) !important;
-        border-radius: 10px !important;
-        font-family: 'Montserrat', sans-serif !important;
+        background-color: #FFFFFF !important;
+        color: var(--ink-main) !important;
+        border: 1px solid #D1D5DB !important;
+        border-radius: 8px !important;
         font-weight: 600 !important;
-        box-shadow: 0 2px 8px rgba(139, 0, 0, 0.05) !important;
-        transition: all 0.2s ease-in-out !important;
+        font-size: 0.85rem !important;
+        transition: border-color 0.15s ease, color 0.15s ease !important;
     }
 
     div.stButton > button[kind="secondary"] p,
     div[data-testid="stFormSubmitButton"] > button p,
     div[data-testid="stDownloadButton"] > button p {
-        color: #111827 !important;
+        color: var(--ink-main) !important;
     }
 
     div.stButton > button[kind="secondary"]:hover:not(:disabled),
     div[data-testid="stFormSubmitButton"] > button:hover:not(:disabled),
     div[data-testid="stDownloadButton"] > button:hover:not(:disabled) {
-        background-color: #FFF1F2 !important;
-        border-color: #C8102E !important;
-        box-shadow: 0 4px 12px rgba(200, 16, 46, 0.14) !important;
+        border-color: var(--red-btn) !important;
+        color: var(--red-btn) !important;
     }
 
-    /* Tarjetas de métricas (KPIs superiores) estilo panel HUD */
+    /* Tarjetas de métricas blancas con emblema superior rojo */
     [data-testid="stMetric"] {
-        background: rgba(255, 255, 255, 0.86) !important;
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(220, 38, 38, 0.22) !important;
-        border-left: 4px solid #C8102E !important;
-        padding: 16px 20px !important;
+        background-color: #FFFFFF !important;
+        border: 1px solid var(--border-soft) !important;
         border-radius: 12px !important;
-        box-shadow: 0 6px 18px rgba(139, 0, 0, 0.07), 0 0 1px rgba(220, 38, 38, 0.3);
+        padding: 1.15rem 1.25rem !important;
+        box-shadow: 0 6px 18px rgba(24, 27, 32, 0.06) !important;
     }
 
     [data-testid="stMetricLabel"] p {
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
-        color: #1F2937 !important;
+        color: var(--ink-muted) !important;
+        font-size: 0.76rem !important;
         font-weight: 700 !important;
         text-transform: uppercase;
-        font-size: 0.78rem !important;
         letter-spacing: 0.04em;
     }
 
     [data-testid="stMetricValue"], [data-testid="stMetricValue"] div {
-        color: #090D16 !important;
+        color: var(--ink-main) !important;
         font-family: 'Montserrat', sans-serif !important;
         font-weight: 800 !important;
+        font-size: 1.4rem !important;
     }
 
-    /* Contenedores, expanders y formularios con acabado glassmorphism rojo */
+    /* Contenedores y formularios limpios */
     [data-testid="stForm"],
     [data-testid="stExpander"] {
-        background: rgba(255, 255, 255, 0.85) !important;
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(220, 38, 38, 0.22) !important;
-        border-radius: 14px !important;
-        box-shadow: 0 4px 16px rgba(139, 0, 0, 0.05);
+        background-color: #FFFFFF !important;
+        border: 1px solid var(--border-soft) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 4px 14px rgba(24, 27, 32, 0.04) !important;
     }
 
     .st-key-ubicacion, .st-key-atencion {
-        background: rgba(255, 255, 255, 0.88) !important;
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(220, 38, 38, 0.24) !important;
-        border-top: 3px solid #DC2626 !important;
-        border-radius: 14px !important;
-        padding: 0.45rem !important;
-        box-shadow: 0 8px 22px rgba(139, 0, 0, 0.06);
+        background-color: #FFFFFF !important;
+        border: 1px solid var(--border-soft) !important;
+        border-top: 3px solid var(--red-btn) !important;
+        border-radius: 12px !important;
+        padding: 0.35rem 0.5rem !important;
+        box-shadow: 0 4px 14px rgba(24, 27, 32, 0.04) !important;
     }
 
-    /* Pestañas (Tabs) en negro con indicador rojo láser */
+    /* Pestañas */
     button[data-baseweb="tab"] {
         font-family: 'Montserrat', sans-serif !important;
         font-weight: 600 !important;
-        color: #1F2937 !important;
-    }
-
-    button[data-baseweb="tab"] p {
-        color: #111827 !important;
+        font-size: 0.88rem !important;
+        color: var(--ink-muted) !important;
     }
 
     button[data-baseweb="tab"][aria-selected="true"] {
-        color: #090D16 !important;
-        font-weight: 700 !important;
-        border-bottom-color: #DC2626 !important;
+        color: var(--red-btn) !important;
+        border-bottom-color: var(--red-btn) !important;
     }
 
-    /* Badges semánticos de Triage Manchester - EMI con texto negro */
+    /* Badges semánticos de prioridad */
     .prioridad-emi {
         display: inline-flex;
         align-items: center;
-        gap: .6rem;
-        padding: .48rem .88rem;
-        background: var(--bg-card, #FFFFFF);
-        border: 1px solid rgba(220, 38, 38, 0.28);
-        border-left: 5px solid var(--borde-izq, #C8102E);
-        border-radius: 10px;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: .88rem;
+        gap: 0.55rem;
+        padding: 0.42rem 0.8rem;
+        background-color: var(--bg-card, #FFFFFF);
+        border: 1px solid var(--border-soft);
+        border-left: 4px solid var(--borde-izq, #E62E3D);
+        border-radius: 8px;
+        font-size: 0.85rem;
         font-weight: 600;
-        color: #111827 !important;
-        box-shadow: 0 2px 8px rgba(139, 0, 0, 0.05);
+        color: var(--ink-main) !important;
     }
 
     .prioridad-emi span {
-        color: #111827 !important;
+        color: var(--ink-main) !important;
     }
 
     .prioridad-emi b {
-        border-radius: 6px;
-        padding: .15rem .52rem;
-        background: var(--emi);
+        border-radius: 999px;
+        padding: 0.14rem 0.5rem;
+        background-color: var(--emi);
         color: var(--tinta);
         font-family: 'Montserrat', sans-serif;
         font-weight: 700;
+        font-size: 0.76rem;
     }
 
-    /* Tablas / DataFrames */
     [data-testid="stDataFrame"] {
-        background: #FFFFFF !important;
-        border: 1px solid rgba(220, 38, 38, 0.25) !important;
+        background-color: #FFFFFF !important;
+        border: 1px solid var(--border-soft) !important;
         border-radius: 12px !important;
         overflow: hidden;
-        box-shadow: 0 4px 14px rgba(139, 0, 0, 0.05);
     }
 </style>
 """, unsafe_allow_html=True)
 
 ESTILO_SEMAFORO_TRIAJE = {
-    "01": ("#FEE2E2", "#991B1B", "#111827"),  # Urgencia Alta / Crítica
-    "02": ("#FEF2F2", "#DC2626", "#111827"),  # Urgencia Muy Alta
-    "07": ("#FFF7ED", "#EA580C", "#111827"),  # Urgencia Media / Prioritaria
-    "03": ("#FFF1F2", "#E11D48", "#111827"),  # Consulta Normal
-    "06": ("#FFFFFF", "#F87171", "#111827"),  # Consulta Banal / Orientación
+    "01": ("#FEF2F2", "#C41E2C", "#181B20"),
+    "02": ("#FEF2F2", "#E62E3D", "#181B20"),
+    "07": ("#FFFBEB", "#D97706", "#181B20"),
+    "03": ("#FFF1F2", "#E11D48", "#181B20"),
+    "06": ("#F6F7F9", "#5B6472", "#181B20"),
 }
 
 TRIAJE_CATALOGO = {
@@ -340,8 +446,30 @@ def _normalizar(texto):
 
 
 def _limpiar_simbolo(simbolo):
-    """Elimina cualquier ícono de ambulancia del símbolo de prioridad."""
     return str(simbolo or "").replace("🚑", "").strip()
+
+
+def render_cabecera_web(titulo, subtitulo, etiqueta_derecha="Regulación 24/7 · Valle de Aburrá"):
+    logo_html = f'<img src="{LOGO_URI}" class="aura-topbar-logo" alt="AURA">' if LOGO_URI else ""
+    st.html(
+        f"""
+        <div class="aura-topbar">
+            <div class="aura-topbar-brand">
+                {logo_html}
+                <div>
+                    <p class="aura-topbar-title">AURA · Asignación Urgente y Regulación Asistida</p>
+                    <p class="aura-topbar-sub">{subtitulo}</p>
+                </div>
+            </div>
+            <div class="aura-topbar-badge">{etiqueta_derecha}</div>
+        </div>
+        <div class="aura-hero">
+            <span class="aura-hero-kicker">MESA DE REGULACIÓN Y DESPACHO ASISTIDO</span>
+            <h2>{titulo}</h2>
+            <p>Clasificación automática de prioridad, asignación óptima de flota y seguimiento operativo en tiempo real.</p>
+        </div>
+        """
+    )
 
 
 def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayor=False):
@@ -367,7 +495,7 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
         ])
 
         if not relato:
-            discriminador = "Escribe el síntoma y presione Enter para clasificar"
+            discriminador = "Escribe el síntoma y presiona Enter para clasificar"
             codigo = "06"
         elif any(p in relato_limpio for p in [
             "apunal", "punal", "cuchill", "navaj", "machet", "arma blanca", "herida penetrante",
@@ -450,7 +578,7 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
 def badge_urgencia(codigo, texto_extra=""):
     prioridad = MANCHESTER[codigo]
     bg_card, borde_izq, texto_card = ESTILO_SEMAFORO_TRIAJE.get(
-        codigo, ("#FFFFFF", "#C8102E", "#111827")
+        codigo, ("#FFFFFF", "#E62E3D", "#181B20")
     )
     simbolo = _limpiar_simbolo(prioridad.get("simbolo", ""))
     prefijo = f"{simbolo} " if simbolo else ""
@@ -460,7 +588,7 @@ def badge_urgencia(codigo, texto_extra=""):
     st.html(
         f'<div class="prioridad-emi" style="--emi:{prioridad["color"]};--tinta:{prioridad["tinta"]};'
         f'--bg-card:{bg_card};--borde-izq:{borde_izq};--texto-card:{texto_card};'
-        f'width:100%;margin:0.25rem 0 0.75rem 0;">'
+        f'width:100%;margin:0.2rem 0 0.65rem 0;">'
         f'<b>{codigo}</b> <span>{etiqueta}</span></div>'
     )
 
@@ -511,7 +639,7 @@ def rotulo_prioridad(clase):
 def ficha_solicitud(sol, mundo):
     prioridad = MANCHESTER[sol["clase"]]
     bg_card, borde_izq, texto_card = ESTILO_SEMAFORO_TRIAJE.get(
-        sol["clase"], ("#FFFFFF", "#C8102E", "#111827")
+        sol["clase"], ("#FFFFFF", "#E62E3D", "#181B20")
     )
     st.html(
         f'<span class="prioridad-emi" style="--emi:{prioridad["color"]};--tinta:{prioridad["tinta"]};'
@@ -860,8 +988,8 @@ def datos_triaje(bloqueado, edad):
 
     if clase == "06" and elegido is not None and not bloqueado:
         st.info(
-            "💡 **Consulta banal (06 · Protocolo EMI Doc. 03):** Caso sin signos de alarma. "
-            "Se recomienda **resolución por orientación médica telefónica** (autocuidado, signos de alarma "
+            "Consulta banal (06 · Protocolo EMI Doc. 03): Caso sin signos de alarma. "
+            "Se recomienda resolución por orientación médica telefónica (autocuidado, signos de alarma "
             "para reconsultar y gestión de fórmula/trámite) sin despachar móvil."
         )
 
@@ -988,7 +1116,11 @@ def ejecutar_despacho_con_seleccion(turno, sid, plan, asigs_elegidas, mundo, man
 
 
 def vista_mesa(mundo, predictor, hist, esc):
-    st.header("Mesa de despacho")
+    render_cabecera_web(
+        titulo="Mesa de despacho y regulación",
+        subtitulo="Operación asistida · Triaje automatizado · Control de flota y cobertura",
+        etiqueta_derecha=f"Turno · {hora_turno(st.session_state.turno)}" if "turno" in st.session_state else "Regulación 24/7",
+    )
     if "turno" not in st.session_state:
         st.session_state.turno = Turno(mundo, predictor, "2026-04-20 08:00", motor.crear_flota_base(mundo),
                                        hist, POLITICA_CRITERIOS)
@@ -1327,7 +1459,11 @@ def vista_flota(turno, mundo):
 
 
 def vista_escenarios(version, esc):
-    st.header("Escenarios de referencia")
+    render_cabecera_web(
+        titulo="Escenarios de referencia",
+        subtitulo="Evaluación comparativa de desempeño · Tiempos de respuesta y cumplimiento",
+        etiqueta_derecha="Benchmark operativo",
+    )
     nombres = esc["escenarios"].set_index("id_escenario").nombre.to_dict()
     a, b = st.columns([1.25, 1])
     caso = a.selectbox("Escenario", ["", *nombres], format_func=lambda k: "Todos los escenarios" if not k else f"{k} · {nombres[k]}")
@@ -1374,7 +1510,11 @@ def vista_escenarios(version, esc):
 
 
 def vista_modelo():
-    st.header("Validación del ETA")
+    render_cabecera_web(
+        titulo="Validación del ETA",
+        subtitulo="Precisión de tiempos estimados · Métricas de validación y curvas de entrenamiento",
+        etiqueta_derecha="Modelo predictivo",
+    )
     ruta = RAIZ / "salidas" / "entrenamiento"
     if not all((ruta / nombre).is_file() for nombre in ("metricas_eta.csv", "seleccion_por_clase.csv")):
         st.error("Faltan archivos de validación del ETA. Comprueba que salidas/entrenamiento esté en el repositorio.")
