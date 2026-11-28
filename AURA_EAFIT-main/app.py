@@ -82,6 +82,12 @@ TRIAJE_CATALOGO = {
     "Otro": ("Pendiente de descripción", "06"),
 }
 
+TRIPULACION_MOVIL = {
+    "TAM": "Conductor + Médico + Paramédico (Traslado medicalizado)",
+    "TAB": "Conductor + Paramédico (Traslado asistencial básico)",
+    "VMD": "Conductor + Médico (Atención domiciliaria / Primer respondiente)",
+}
+
 SUBIR_NIVEL = {"06": "03", "03": "07", "07": "02", "02": "01", "01": "01"}
 MOTIVOS_TRIAJE = sorted([m for m in TRIAJE_CATALOGO if m != "Otro"]) + ["Otro"]
 
@@ -251,11 +257,11 @@ def ficha_solicitud(sol, mundo):
     prioridad = MANCHESTER[sol["clase"]]
     st.html(f'<span class="prioridad-emi" style="--emi:{prioridad["color"]};--tinta:{prioridad["tinta"]}">'
             f'<b>{sol["clase"]}</b> {prioridad["nombre"]} · {NOMBRE_CLASE[sol["clase"]].split(" - ", 1)[1]}</span>')
-    st.caption(mundo.nombre_zona[sol["zona"]])
+    st.caption(f"ID Solicitud: {sol['id']} · Zona operativa: {mundo.nombre_zona[sol['zona']]}")
     if sol.get("direccion"):
         st.text(f"Dirección registrada: {sol['direccion']}")
     if sol.get("referencia"):
-        st.text(f"Referencia: {sol['referencia']}")
+        st.text(f"Referencia / Barrio: {sol['referencia']}")
     territorial = sol.get("zona_territorial")
     if territorial and territorial != sol["zona"]:
         st.caption(f"Referencia territorial · {rotulo_territorial(mundo, territorial)}")
@@ -271,12 +277,46 @@ def ficha_solicitud(sol, mundo):
         st.text(f"Criterio / Discriminador: {sol['discriminador']}")
     if sol.get("modificador") and sol["modificador"] != "Ninguno":
         st.text(f"Modificador aplicado: {sol['modificador']}")
-    campos = [("Nombre", "nombre"), ("Documento / ID", "documento"), ("Teléfono", "telefono"), ("Edad (años)", "edad")]
-    visibles = [(etiqueta, sol[clave]) for etiqueta, clave in campos if sol[clave] not in (None, "")]
-    if visibles:
-        for columna, (etiqueta, valor) in zip(st.columns(len(visibles)), visibles, strict=True):
-            columna.caption(etiqueta)
-            columna.text(str(valor))
+    traslado_txt = (
+        "Confirmado" if sol.get("posible_traslado") is True
+        else ("No se prevé" if sol.get("posible_traslado") is False else "Según motivo clínico")
+    )
+    campos = [
+        ("Paciente", sol.get("nombre") or "No registrado"),
+        ("Documento / ID", sol.get("documento") or "No registrado"),
+        ("Teléfono", sol.get("telefono") or "No registrado"),
+        ("Edad", f"{sol['edad']} años" if sol.get("edad") is not None else "No registrada"),
+        ("Traslado", traslado_txt),
+    ]
+    for columna, (etiqueta, valor) in zip(st.columns(len(campos)), campos, strict=True):
+        columna.caption(etiqueta)
+        columna.text(str(valor))
+
+
+def mostrar_detalle_asignacion(sol, plan, mundo, titulo="Detalle completo de la asignación"):
+    asignaciones = plan.get("asignaciones") or []
+    with st.container(border=True):
+        st.markdown(f"#### {titulo}")
+        if asignaciones:
+            for idx, a in enumerate(asignaciones, start=1):
+                if len(asignaciones) > 1:
+                    st.caption(f"Unidad #{idx} · {ROL_TEXTO[a['rol']]}")
+                c1, c2, c3, c4 = st.columns(4)
+                c1.metric("Móvil asignada", f"{a['movil']} ({a['tipo']})")
+                c2.metric("Llegada estimada (ETA)", f"{round(a['eta_total'], 1)} min")
+                c3.metric("Respuesta total vs Meta", f"{round(a['respuesta_min'], 1)} / {OBJETIVO_MIN[sol['clase']]} min")
+                costo_val = a["costo"] if a.get("costo") is not None else a["costo_llegada"]
+                c4.metric("Costo estimado", f"${round(costo_val):,} COP".replace(",", "."))
+
+                d1, d2, d3 = st.columns(3)
+                d1.caption("Tripulación y capacidad")
+                d1.text(TRIPULACION_MOVIL.get(a["tipo"], a["tipo"]))
+                d2.caption("Origen y distancia")
+                d2.text(f"Sale de {mundo.nombre_zona[a['origen']]} · {round(a['dist_km'], 2)} km")
+                d3.caption("Acción y estado operativo")
+                d3.text(f"{a['tipo_opcion']} · {ROL_TEXTO[a['rol']]} (Carga: {a['carga']})")
+        else:
+            st.info(plan.get("explicacion", "Sin móvil asignada."))
 
 
 def rotulo_territorial(mundo, zona):
@@ -294,13 +334,34 @@ def limpiar_sugerencia():
         st.session_state.pop(clave, None)
 
 
+def resetear_formulario_completo():
+    """Deja todos los campos del formulario de nueva solicitud en blanco."""
+    claves_formulario = (
+        "direccion_solicitud",
+        "referencia_solicitud",
+        "municipio_solicitud",
+        "nombre_solicitud",
+        "documento_solicitud",
+        "telefono_solicitud",
+        "edad_solicitud",
+        "motivo_solicitud",
+        "otro_motivo_solicitud",
+        "embarazo_solicitud",
+        "adulto_mayor_solicitud",
+        "prioridad_solicitud",
+        "traslado_solicitud",
+        "espera_solicitud",
+        "resultado_direccion",
+        "coincidencia_solicitud",
+        "confirmar_punto_solicitud",
+    )
+    for clave in claves_formulario:
+        st.session_state.pop(clave, None)
+
+
 def limpiar_borrador_solicitud():
     if st.session_state.pop("limpiar_solicitud", False):
-        for clave in ("direccion", "referencia", "municipio", "nombre", "documento", "telefono",
-                      "edad", "motivo", "otro_motivo", "embarazo", "adulto_mayor",
-                      "prioridad", "traslado", "espera"):
-            st.session_state.pop(f"{clave}_solicitud", None)
-        limpiar_sugerencia()
+        resetear_formulario_completo()
 
 
 def punto_busqueda(geografia, direccion, municipio):
@@ -550,6 +611,7 @@ def formulario_solicitud(turno, mundo, ubicacion):
         return
     st.session_state.contador = contador
     st.session_state.foco_mapa_solicitud = sid
+    st.session_state.pop("ultimo_comprobante_despacho", None)
     st.session_state.accion = f"{sid} ingresó a la cola con prioridad {clase} en {mundo.nombre_zona[ubicacion['zona']]}."
     st.session_state.limpiar_solicitud = True
     st.rerun()
@@ -583,6 +645,7 @@ def vista_mesa(mundo, predictor, hist, esc):
             st.session_state.turno = Turno(mundo, predictor, inicio, motor.crear_flota_base(mundo), hist,
                                            POLITICA_CRITERIOS)
             st.session_state.update(contador=0, escenario_en_mesa=None, limpiar_solicitud=True)
+            st.session_state.pop("ultimo_comprobante_despacho", None)
             st.session_state.mapa_revision = uuid4().hex
             st.rerun()
 
@@ -594,6 +657,7 @@ def vista_mesa(mundo, predictor, hist, esc):
             nuevo = iniciar_escenario(mundo, predictor, hist, esc, caso, POLITICA_CRITERIOS)
             nuevo.avanzar(0, automatico=False)
             st.session_state.update(turno=nuevo, contador=0, escenario_en_mesa=caso, limpiar_solicitud=True)
+            st.session_state.pop("ultimo_comprobante_despacho", None)
             st.session_state.mapa_revision = uuid4().hex
             st.rerun()
         if st.button("Siguiente evento", disabled=not turno.agenda, width="stretch"):
@@ -617,15 +681,28 @@ def vista_mesa(mundo, predictor, hist, esc):
     seleccion_despacho = None
 
     with despacho:
+        comprobante = st.session_state.get("ultimo_comprobante_despacho")
+        if comprobante:
+            sol_conf, plan_conf, tipo_cierre = comprobante
+            with st.container(border=True):
+                c_tit, c_btn = st.columns([4, 1], vertical_alignment="center")
+                c_tit.markdown(f"#### ✅ {tipo_cierre} · {sol_conf['id']}")
+                if c_btn.button("Cerrar resumen", key="cerrar_comprobante"):
+                    st.session_state.pop("ultimo_comprobante_despacho", None)
+                    st.rerun()
+                ficha_solicitud(sol_conf, mundo)
+                if plan_conf:
+                    mostrar_detalle_asignacion(sol_conf, plan_conf, mundo, titulo="Móvil y recursos asignados")
+
         st.subheader("Nueva solicitud")
         limpiar_borrador_solicitud()
         with st.container(border=True, key="ubicacion"):
             ubicacion = localizar_solicitud(mundo)
         formulario_solicitud(turno, mundo, ubicacion)
 
-        st.subheader("Recomendación")
+        st.subheader("Recomendación y asignación")
         if not cola:
-            st.caption("La cola está vacía.")
+            st.caption("La cola está vacía. Ingresa una nueva solicitud arriba para asignar una móvil.")
         else:
             primera = next((sid for sid in cola if planes[sid]["estado"] == "ASIGNAR"), None)
             sid = st.selectbox("Solicitud en cola", cola,
@@ -644,19 +721,39 @@ def vista_mesa(mundo, predictor, hist, esc):
                 st.warning(aviso)
             seleccion = plan["asignaciones"]
             if seleccion:
+                mostrar_detalle_asignacion(sol, plan, mundo, titulo="Resumen de móvil recomendada")
                 mostrar_alternativas(seleccion, mundo)
                 if sid != primera:
                     st.caption(f"{primera} tiene prioridad para el siguiente despacho.")
                 if st.button("Confirmar despacho", type="primary", disabled=sid != primera):
+                    sol_snapshot = dict(sol)
+                    plan_snapshot = {
+                        "explicacion": plan.get("explicacion", ""),
+                        "asignaciones": [dict(a) for a in plan.get("asignaciones", [])],
+                    }
                     turno.despachar(sid)
                     elegir_pestana_mesa("Solicitudes")
+                    resetear_formulario_completo()
                     st.session_state.foco_mapa_solicitud = sid
-                    st.session_state.accion = f"Despacho de {sid} confirmado."
+                    moviles_txt = ", ".join(f"{a['movil']} ({a['tipo']})" for a in plan_snapshot["asignaciones"])
+                    st.session_state.ultimo_comprobante_despacho = (
+                        sol_snapshot,
+                        plan_snapshot,
+                        f"Despacho confirmado ({moviles_txt})",
+                    )
+                    st.session_state.accion = f"Despacho de {sid} confirmado ({moviles_txt}). Formulario listo para nueva solicitud."
                     st.rerun()
             if sol["clase"] == "06" and st.button("Registrar orientación telefónica"):
+                sol_snapshot = dict(sol)
                 turno.resolver_telefono(sid)
                 elegir_pestana_mesa("Solicitudes")
-                st.session_state.accion = f"Orientación de {sid} registrada."
+                resetear_formulario_completo()
+                st.session_state.ultimo_comprobante_despacho = (
+                    sol_snapshot,
+                    {"explicacion": "Resolución por orientación médica telefónica sin despacho de móvil (Protocolo EMI 06).", "asignaciones": []},
+                    "Orientación telefónica registrada",
+                )
+                st.session_state.accion = f"Orientación telefónica de {sid} registrada. Formulario listo para nueva solicitud."
                 st.rerun()
             if plan["ranking"]:
                 with st.expander("Alternativas elegibles"):
