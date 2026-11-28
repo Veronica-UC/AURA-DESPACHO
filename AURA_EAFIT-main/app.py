@@ -18,10 +18,13 @@ from aura.modelo import PredictorETA
 from aura.simulador import cargar_escenarios, evaluar_escenarios, iniciar_escenario, resumen
 from aura.turno import Turno
 
-LOGO_PATH = RAIZ / "logo_aura.png"
+LOGO_PATH = next(
+    (p for p in (RAIZ / "AURA.jpeg", RAIZ.parent / "AURA.jpeg") if p.is_file()),
+    None,
+)
 st.set_page_config(
     page_title="AURA | Despacho",
-    page_icon=str(LOGO_PATH) if LOGO_PATH.is_file() else None,
+    page_icon=str(LOGO_PATH) if LOGO_PATH else None,
     layout="wide",
 )
 componente_mapa = declare_component("aura_openfreemap", path=str(MAPA_WEB))
@@ -101,12 +104,10 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
             relato,
         )
 
-        # Indicadores explícitos de levedad o cronicidad benigna
         tiene_levedad = any(w in relato_limpio for w in [
             "leve", "suave", "poquito", "poco", "ligero", "menor", "banal",
             "no urgente", "hace dias", "varios dias", "larga evolucion", "cronico", "sin alarma"
         ])
-        # Signos de alarma que impiden clasificar como banal
         tiene_alarma = any(a in relato_limpio for a in [
             "fuerte", "intenso", "severo", "insoportable", "agudo", "subito",
             "fiebre", "sangr", "fractura", "desmayo", "pus", "infectad", "ahogo", "vomito"
@@ -115,7 +116,6 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
         if not relato:
             discriminador = "Escribe el síntoma y presiona Enter para clasificar"
             codigo = "06"
-        # 1. Riesgo vital (01 ROJO)
         elif any(p in relato_limpio for p in [
             "apunal", "punal", "cuchill", "navaj", "machet", "arma blanca", "herida penetrante",
             "dispar", "bala", "tiro", "balead", "hemorrag", "desangr", "sangrado abundante",
@@ -124,7 +124,6 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
         ]):
             discriminador = "Hemorragia / Trauma penetrante / Riesgo vital (Homologado EMI 01)"
             codigo = "01"
-        # 2. Muy urgente (02 NARANJA)
         elif any(p in relato_limpio for p in [
             "testicul", "escroto", "torsion", "pecho", "precordial", "torac",
             "desmayo", "perdio el conocimiento", "azucar", "hipoglicem", "intoxic",
@@ -133,24 +132,18 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
         ]):
             discriminador = "Urgencia mayor / Dolor agudo de alto riesgo (Homologado EMI 02)"
             codigo = "02"
-        # 3. Consulta banal / No urgente (06 AZUL - Manchester Nivel 5 / Doc. 03 Sec. 2.2)
         elif not tiene_alarma and (
             tiene_levedad
             or any(p in relato_limpio for p in [
-                # Respiratorio alto banal
                 "resfriado", "gripa", "catarro", "moco", "mocos", "congestion", "estornud",
                 "carraspera", "irritacion de garganta", "picazon de garganta", "tos seca",
-                # Digestivo leve / crónico
                 "acidez", "reflujo", "agrieras", "gastritis", "pesadez", "gases", "flatulenc",
                 "estrenimiento", "indigestion", "malestar estomacal",
-                # Ocular / dermatológico / ungueal menor
                 "ojo rojo", "lagrimeo", "orzuelo", "picazon", "roncha", "sarpullido",
                 "brote", "erupcion", "una", "unero", "callo", "espinilla", "barro",
                 "caspa", "ampolla", "picadura", "alergia en piel",
-                # Dolores periféricos menores / malestar general leve
                 "resaca", "guayabo", "cansancio", "insomnio", "estres", "dolor en un dedo",
                 "dolor en el dedo", "dolor de cuello", "torticolis", "dolor de muela",
-                # Administrativo / seguimiento
                 "formula", "receta", "certificado", "incapacidad", "renovacion",
                 "tramite", "administrativ", "control", "examen", "laboratorio",
                 "medicamento", "orientacion", "chequeo", "valoracion general"
@@ -158,7 +151,6 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
         ):
             discriminador = "Consulta banal / Sin discriminadores de alarma (Homologado EMI 06)"
             codigo = "06"
-        # 4. Urgente / Priorizado (07 AMARILLO)
         elif any(p in relato_limpio for p in [
             "herida", "cortad", "sutura", "sangr", "caida", "golpe", "fractura",
             "presion", "hipertens", "vomito", "diarrea", "deshidrat", "ansiedad",
@@ -167,7 +159,6 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
         ]):
             discriminador = "Heridas / Dolor moderado / Requiere valoración pronta (Homologado EMI 07)"
             codigo = "07"
-        # 5. Consulta normal (03 VERDE - fiebre, disuria, torcedura aguda o malestar agudo sin alarma)
         else:
             discriminador = "Consulta médica general / Síntoma agudo sin alarma (Homologado EMI 03)"
             codigo = "03"
@@ -901,7 +892,7 @@ def vista_modelo():
 modelo_path = MODELOS / "eta_modelo.joblib"
 version = modelo_path.stat().st_mtime_ns if modelo_path.is_file() else None
 mundo, predictor, hist, esc = contexto(version)
-if LOGO_PATH.is_file():
+if LOGO_PATH:
     st.sidebar.image(str(LOGO_PATH), width="stretch")
 st.sidebar.title("AURA")
 st.sidebar.caption("Reto EAFIT · Simulación académica")
