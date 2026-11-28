@@ -40,94 +40,122 @@ componente_mapa = declare_component("aura_openfreemap", path=str(MAPA_WEB))
 
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
-    /* Tipografía global en negro nítido */
-    html, body, [class*="css"], p, span, div, li, td, th, caption, small {
-        font-family: 'Inter', sans-serif;
-        color: #111827;
+    :root {
+        --top-bar: #1E2229;
+        --red-accent: #E63946;
+        --red-strong: #C8102E;
+        --red-dark: #991B1B;
+        --surface-bg: #F4F5F7;
+        --card-bg: #FFFFFF;
+        --border-line: #E2E6EC;
+        --ink-dark: #1A1D23;
+        --ink-muted: #5A6270;
     }
 
-    /* Fondo Rojo Futurista Pro: gradiente radial suave + malla técnica HUD */
+    html, body, [class*="css"] {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        color: var(--ink-dark);
+    }
+
     .stApp {
-        background-color: #FFF8F8;
-        background-image:
-            radial-gradient(circle at 12% 8%, rgba(220, 38, 38, 0.11) 0%, transparent 42%),
-            radial-gradient(circle at 88% 18%, rgba(185, 28, 28, 0.09) 0%, transparent 45%),
-            radial-gradient(circle at 50% 95%, rgba(239, 68, 68, 0.08) 0%, transparent 50%),
-            linear-gradient(rgba(200, 16, 46, 0.035) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(200, 16, 46, 0.035) 1px, transparent 1px);
-        background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px;
-        background-attachment: fixed;
+        background-color: var(--surface-bg);
     }
 
-    /* Barra superior transparente */
+    /* Barra superior oscura con línea roja característica */
     header[data-testid="stHeader"] {
-        background: rgba(255, 248, 248, 0.72) !important;
-        backdrop-filter: blur(10px);
+        background-color: var(--top-bar) !important;
+        border-bottom: 3px solid var(--red-accent) !important;
+    }
+
+    header[data-testid="stHeader"] * {
+        color: #FFFFFF !important;
     }
 
     .block-container {
         max-width: 1340px;
-        padding-top: 2.2rem;
+        padding-top: 1.5rem;
         padding-bottom: 3rem;
     }
 
-    /* Todos los títulos y subtítulos en Negro Ejecutivo */
-    h1, h2 {
+    /* Encabezados editoriales limpios */
+    h1 {
         font-family: 'Montserrat', sans-serif !important;
-        color: #090D16 !important;
+        color: var(--ink-dark) !important;
         font-weight: 800 !important;
-        letter-spacing: -0.025em;
+        font-size: 1.8rem !important;
+        letter-spacing: -0.02em;
+        padding-bottom: 0.45rem;
+        border-bottom: 2px solid var(--red-accent);
+        margin-bottom: 1rem !important;
+    }
+
+    h2 {
+        font-family: 'Montserrat', sans-serif !important;
+        color: var(--ink-dark) !important;
+        font-weight: 700 !important;
+        font-size: 1.25rem !important;
+        margin-top: 1.1rem !important;
     }
 
     h3, h4 {
         font-family: 'Plus Jakarta Sans', sans-serif !important;
-        color: #111827 !important;
+        color: var(--ink-dark) !important;
         font-weight: 700 !important;
+        font-size: 1rem !important;
     }
 
-    /* Etiquetas de formularios y widgets en negro */
-    label, [data-testid="stWidgetLabel"] p, [data-testid="stCaptionContainer"] p {
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
+    label, [data-testid="stWidgetLabel"] p {
+        font-size: 0.84rem !important;
         font-weight: 600 !important;
-        color: #111827 !important;
+        color: var(--ink-dark) !important;
     }
 
-    /* Sidebar futurista con degradado rojo elegante */
+    [data-testid="stCaptionContainer"] p {
+        color: var(--ink-muted) !important;
+        font-size: 0.8rem !important;
+    }
+
+    /* Sidebar oscuro tipo consola con acentos rojos */
     [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #FFF1F2 0%, #FFE4E6 52%, #FECDD3 100%) !important;
-        border-right: 1px solid rgba(200, 16, 46, 0.22) !important;
-        box-shadow: 4px 0 24px rgba(139, 0, 0, 0.06);
+        background-color: var(--top-bar) !important;
+        border-right: 1px solid #2D323B !important;
     }
 
     [data-testid="stSidebar"] * {
-        color: #111827 !important;
+        color: #F3F4F6 !important;
     }
 
-    /* Contenedor limpio del logotipo en sidebar */
     [data-testid="stSidebar"] img {
-        background: #FFFFFF;
-        padding: 0.45rem;
-        border-radius: 14px;
-        border: 1px solid rgba(200, 16, 46, 0.22);
-        box-shadow: 0 8px 20px rgba(185, 28, 28, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
-        margin-bottom: 0.85rem;
+        border-radius: 8px;
+        background-color: #FFFFFF;
+        padding: 0.35rem;
+        margin-bottom: 0.75rem;
     }
 
-    /* Botón Principal (Acción de Urgencia / Despacho) */
+    [data-testid="stSidebar"] [data-testid="stRadio"] label {
+        padding: 0.5rem 0.7rem;
+        border-radius: 6px;
+        transition: background-color 0.15s ease;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+        background-color: rgba(230, 57, 70, 0.18);
+    }
+
+    /* Botón principal rojo */
     div.stButton > button[kind="primary"],
     div[data-testid="stFormSubmitButton"] > button[kind="primary"] {
-        background: linear-gradient(135deg, #991B1B 0%, #DC2626 55%, #EF4444 100%) !important;
+        background-color: var(--red-accent) !important;
         color: #FFFFFF !important;
-        border: 1px solid rgba(255, 255, 255, 0.25) !important;
-        border-radius: 10px !important;
+        border: none !important;
+        border-radius: 6px !important;
         font-family: 'Montserrat', sans-serif !important;
         font-weight: 700 !important;
-        letter-spacing: 0.01em;
-        padding: 0.62rem 1.25rem !important;
-        box-shadow: 0 6px 16px rgba(220, 38, 38, 0.32), 0 0 12px rgba(239, 68, 68, 0.18) !important;
-        transition: all 0.2s ease-in-out !important;
+        font-size: 0.85rem !important;
+        padding: 0.55rem 1.2rem !important;
+        transition: background-color 0.15s ease !important;
     }
 
     div.stButton > button[kind="primary"] p,
@@ -138,154 +166,137 @@ st.markdown("""
 
     div.stButton > button[kind="primary"]:hover:not(:disabled),
     div[data-testid="stFormSubmitButton"] > button[kind="primary"]:hover:not(:disabled) {
-        transform: translateY(-1px);
-        background: linear-gradient(135deg, #7F1D1D 0%, #B91C1C 60%, #DC2626 100%) !important;
-        box-shadow: 0 8px 22px rgba(185, 28, 28, 0.42) !important;
+        background-color: var(--red-strong) !important;
     }
 
     div.stButton > button[kind="primary"]:disabled {
         opacity: 0.45 !important;
-        box-shadow: none !important;
     }
 
-    /* Botón Secundario con texto negro y acento rojo tech */
+    /* Botón secundario y descarga */
     div.stButton > button[kind="secondary"],
     div[data-testid="stFormSubmitButton"] > button,
     div[data-testid="stDownloadButton"] > button {
-        background: rgba(255, 255, 255, 0.9) !important;
-        color: #111827 !important;
-        border: 1.5px solid rgba(200, 16, 46, 0.45) !important;
-        border-radius: 10px !important;
-        font-family: 'Montserrat', sans-serif !important;
+        background-color: var(--card-bg) !important;
+        color: var(--ink-dark) !important;
+        border: 1px solid #C8CFD8 !important;
+        border-radius: 6px !important;
         font-weight: 600 !important;
-        box-shadow: 0 2px 8px rgba(139, 0, 0, 0.05) !important;
-        transition: all 0.2s ease-in-out !important;
+        font-size: 0.85rem !important;
+        transition: border-color 0.15s ease, color 0.15s ease !important;
     }
 
     div.stButton > button[kind="secondary"] p,
     div[data-testid="stFormSubmitButton"] > button p,
     div[data-testid="stDownloadButton"] > button p {
-        color: #111827 !important;
+        color: var(--ink-dark) !important;
     }
 
     div.stButton > button[kind="secondary"]:hover:not(:disabled),
     div[data-testid="stFormSubmitButton"] > button:hover:not(:disabled),
     div[data-testid="stDownloadButton"] > button:hover:not(:disabled) {
-        background-color: #FFF1F2 !important;
-        border-color: #C8102E !important;
-        box-shadow: 0 4px 12px rgba(200, 16, 46, 0.14) !important;
+        border-color: var(--red-accent) !important;
+        color: var(--red-strong) !important;
     }
 
-    /* Tarjetas de métricas (KPIs superiores) estilo panel HUD */
+    /* Tarjetas de métricas con franja superior roja */
     [data-testid="stMetric"] {
-        background: rgba(255, 255, 255, 0.86) !important;
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(220, 38, 38, 0.22) !important;
-        border-left: 4px solid #C8102E !important;
-        padding: 16px 20px !important;
-        border-radius: 12px !important;
-        box-shadow: 0 6px 18px rgba(139, 0, 0, 0.07), 0 0 1px rgba(220, 38, 38, 0.3);
+        background-color: var(--card-bg) !important;
+        border: 1px solid var(--border-line) !important;
+        border-top: 4px solid var(--red-accent) !important;
+        border-radius: 6px !important;
+        padding: 1rem 1.2rem !important;
+        box-shadow: 0 2px 6px rgba(26, 29, 35, 0.04) !important;
     }
 
     [data-testid="stMetricLabel"] p {
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
-        color: #1F2937 !important;
+        color: var(--ink-muted) !important;
+        font-size: 0.75rem !important;
         font-weight: 700 !important;
         text-transform: uppercase;
-        font-size: 0.78rem !important;
         letter-spacing: 0.04em;
     }
 
     [data-testid="stMetricValue"], [data-testid="stMetricValue"] div {
-        color: #090D16 !important;
+        color: var(--ink-dark) !important;
         font-family: 'Montserrat', sans-serif !important;
         font-weight: 800 !important;
+        font-size: 1.45rem !important;
     }
 
-    /* Contenedores, expanders y formularios con acabado glassmorphism rojo */
+    /* Bloques de formulario y secciones */
     [data-testid="stForm"],
     [data-testid="stExpander"] {
-        background: rgba(255, 255, 255, 0.85) !important;
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(220, 38, 38, 0.22) !important;
-        border-radius: 14px !important;
-        box-shadow: 0 4px 16px rgba(139, 0, 0, 0.05);
+        background-color: var(--card-bg) !important;
+        border: 1px solid var(--border-line) !important;
+        border-radius: 6px !important;
     }
 
     .st-key-ubicacion, .st-key-atencion {
-        background: rgba(255, 255, 255, 0.88) !important;
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(220, 38, 38, 0.24) !important;
-        border-top: 3px solid #DC2626 !important;
-        border-radius: 14px !important;
-        padding: 0.45rem !important;
-        box-shadow: 0 8px 22px rgba(139, 0, 0, 0.06);
+        background-color: var(--card-bg) !important;
+        border: 1px solid var(--border-line) !important;
+        border-top: 3px solid var(--top-bar) !important;
+        border-radius: 6px !important;
+        padding: 0.35rem 0.5rem !important;
     }
 
-    /* Pestañas (Tabs) en negro con indicador rojo láser */
+    /* Pestañas */
     button[data-baseweb="tab"] {
         font-family: 'Montserrat', sans-serif !important;
         font-weight: 600 !important;
-        color: #1F2937 !important;
-    }
-
-    button[data-baseweb="tab"] p {
-        color: #111827 !important;
+        font-size: 0.86rem !important;
+        color: var(--ink-muted) !important;
     }
 
     button[data-baseweb="tab"][aria-selected="true"] {
-        color: #090D16 !important;
-        font-weight: 700 !important;
-        border-bottom-color: #DC2626 !important;
+        color: var(--red-strong) !important;
+        border-bottom-color: var(--red-accent) !important;
     }
 
-    /* Badges semánticos de Triage Manchester - EMI con texto negro */
+    /* Badges semánticos de prioridad */
     .prioridad-emi {
         display: inline-flex;
         align-items: center;
-        gap: .6rem;
-        padding: .48rem .88rem;
-        background: var(--bg-card, #FFFFFF);
-        border: 1px solid rgba(220, 38, 38, 0.28);
-        border-left: 5px solid var(--borde-izq, #C8102E);
-        border-radius: 10px;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: .88rem;
+        gap: 0.55rem;
+        padding: 0.42rem 0.8rem;
+        background-color: var(--bg-card, #FFFFFF);
+        border: 1px solid var(--border-line);
+        border-left: 4px solid var(--borde-izq, #E63946);
+        border-radius: 6px;
+        font-size: 0.85rem;
         font-weight: 600;
-        color: #111827 !important;
-        box-shadow: 0 2px 8px rgba(139, 0, 0, 0.05);
+        color: var(--ink-dark) !important;
     }
 
     .prioridad-emi span {
-        color: #111827 !important;
+        color: var(--ink-dark) !important;
     }
 
     .prioridad-emi b {
-        border-radius: 6px;
-        padding: .15rem .52rem;
-        background: var(--emi);
+        border-radius: 4px;
+        padding: 0.12rem 0.45rem;
+        background-color: var(--emi);
         color: var(--tinta);
         font-family: 'Montserrat', sans-serif;
         font-weight: 700;
+        font-size: 0.78rem;
     }
 
-    /* Tablas / DataFrames */
     [data-testid="stDataFrame"] {
-        background: #FFFFFF !important;
-        border: 1px solid rgba(220, 38, 38, 0.25) !important;
-        border-radius: 12px !important;
+        background-color: var(--card-bg) !important;
+        border: 1px solid var(--border-line) !important;
+        border-radius: 6px !important;
         overflow: hidden;
-        box-shadow: 0 4px 14px rgba(139, 0, 0, 0.05);
     }
 </style>
 """, unsafe_allow_html=True)
 
 ESTILO_SEMAFORO_TRIAJE = {
-    "01": ("#FEE2E2", "#991B1B", "#111827"),  # Urgencia Alta / Crítica
-    "02": ("#FEF2F2", "#DC2626", "#111827"),  # Urgencia Muy Alta
-    "07": ("#FFF7ED", "#EA580C", "#111827"),  # Urgencia Media / Prioritaria
-    "03": ("#FFF1F2", "#E11D48", "#111827"),  # Consulta Normal
-    "06": ("#FFFFFF", "#F87171", "#111827"),  # Consulta Banal / Orientación
+    "01": ("#FEF2F2", "#C8102E", "#1A1D23"),
+    "02": ("#FEF2F2", "#E63946", "#1A1D23"),
+    "07": ("#FFFBEB", "#D97706", "#1A1D23"),
+    "03": ("#FFF1F2", "#E11D48", "#1A1D23"),
+    "06": ("#F4F5F7", "#5A6270", "#1A1D23"),
 }
 
 TRIAJE_CATALOGO = {
@@ -340,7 +351,6 @@ def _normalizar(texto):
 
 
 def _limpiar_simbolo(simbolo):
-    """Elimina cualquier ícono de ambulancia del símbolo de prioridad."""
     return str(simbolo or "").replace("🚑", "").strip()
 
 
@@ -367,7 +377,7 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
         ])
 
         if not relato:
-            discriminador = "Escribe el síntoma y presione Enter para clasificar"
+            discriminador = "Escribe el síntoma y presiona Enter para clasificar"
             codigo = "06"
         elif any(p in relato_limpio for p in [
             "apunal", "punal", "cuchill", "navaj", "machet", "arma blanca", "herida penetrante",
@@ -450,7 +460,7 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
 def badge_urgencia(codigo, texto_extra=""):
     prioridad = MANCHESTER[codigo]
     bg_card, borde_izq, texto_card = ESTILO_SEMAFORO_TRIAJE.get(
-        codigo, ("#FFFFFF", "#C8102E", "#111827")
+        codigo, ("#FFFFFF", "#E63946", "#1A1D23")
     )
     simbolo = _limpiar_simbolo(prioridad.get("simbolo", ""))
     prefijo = f"{simbolo} " if simbolo else ""
@@ -460,7 +470,7 @@ def badge_urgencia(codigo, texto_extra=""):
     st.html(
         f'<div class="prioridad-emi" style="--emi:{prioridad["color"]};--tinta:{prioridad["tinta"]};'
         f'--bg-card:{bg_card};--borde-izq:{borde_izq};--texto-card:{texto_card};'
-        f'width:100%;margin:0.25rem 0 0.75rem 0;">'
+        f'width:100%;margin:0.2rem 0 0.65rem 0;">'
         f'<b>{codigo}</b> <span>{etiqueta}</span></div>'
     )
 
@@ -511,7 +521,7 @@ def rotulo_prioridad(clase):
 def ficha_solicitud(sol, mundo):
     prioridad = MANCHESTER[sol["clase"]]
     bg_card, borde_izq, texto_card = ESTILO_SEMAFORO_TRIAJE.get(
-        sol["clase"], ("#FFFFFF", "#C8102E", "#111827")
+        sol["clase"], ("#FFFFFF", "#E63946", "#1A1D23")
     )
     st.html(
         f'<span class="prioridad-emi" style="--emi:{prioridad["color"]};--tinta:{prioridad["tinta"]};'
@@ -607,7 +617,7 @@ def construir_bitacora_seguimiento(turno, mundo):
             "Paciente": sol.get("nombre") or "—",
             "Documento / ID": sol.get("documento") or "—",
             "Teléfono": sol.get("telefono") or "—",
-            "Edad (años)": sol["edad"] if sol["edad"] is not None else "—",
+            "Edad (años)": sol["edad"] if sol.get("edad") is not None else "—",
             "Zona operativa": mundo.nombre_zona.get(sol["zona"], sol["zona"]),
             "Dirección": sol.get("direccion") or "—",
             "Referencia / Barrio": sol.get("referencia") or "—",
@@ -860,8 +870,8 @@ def datos_triaje(bloqueado, edad):
 
     if clase == "06" and elegido is not None and not bloqueado:
         st.info(
-            "💡 **Consulta banal (06 · Protocolo EMI Doc. 03):** Caso sin signos de alarma. "
-            "Se recomienda **resolución por orientación médica telefónica** (autocuidado, signos de alarma "
+            "Consulta banal (06 · Protocolo EMI Doc. 03): Caso sin signos de alarma. "
+            "Se recomienda resolución por orientación médica telefónica (autocuidado, signos de alarma "
             "para reconsultar y gestión de fórmula/trámite) sin despachar móvil."
         )
 
