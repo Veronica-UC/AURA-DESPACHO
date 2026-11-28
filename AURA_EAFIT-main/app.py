@@ -18,6 +18,8 @@ from aura.modelo import PredictorETA
 from aura.simulador import cargar_escenarios, evaluar_escenarios, iniciar_escenario, resumen
 from aura.turno import Turno
 
+page_icon:
+st.set_page_config(page_title="AURA | Despacho", page_icon="AURA_EAFIT-main/logo_aura.png", layout="wide")
 st.set_page_config(page_title="AURA | Despacho", layout="wide")
 componente_mapa = declare_component("aura_openfreemap", path=str(MAPA_WEB))
 st.html("""
@@ -792,7 +794,8 @@ def vista_flota(turno, mundo):
         turno.cancelar(sid)
         st.session_state.accion = f"Cancelación de {sid} registrada."
         st.rerun()
-
+st.sidebar.image:
+st.sidebar.image("AURA_EAFIT-main/logo_aura.png", use_container_width=True)
 
 def vista_escenarios(version, esc):
     st.header("Escenarios de referencia")
