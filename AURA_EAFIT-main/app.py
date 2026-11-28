@@ -18,120 +18,166 @@ from aura.modelo import PredictorETA
 from aura.simulador import cargar_escenarios, evaluar_escenarios, iniciar_escenario, resumen
 from aura.turno import Turno
 
-LOGO_PATH = next(
-    (p for p in (RAIZ / "AURA.jpeg", RAIZ.parent / "AURA.jpeg") if p.is_file()),
-    None,
-)
+
+def _buscar_asset(nombres_base):
+    extensiones = ("", ".png", ".jpg", ".jpeg", ".webp")
+    carpetas = (RAIZ, RAIZ.parent)
+    for carpeta in carpetas:
+        for base in nombres_base:
+            for ext in extensiones:
+                candidato = carpeta / f"{base}{ext}"
+                if candidato.is_file():
+                    return candidato
+    return None
+
+
+LOGO_PATH = _buscar_asset(("AURA.jpeg", "AURA", "image_3.png", "image_3"))
+AMBULANCIA_PATH = _buscar_asset(("AMBULANCIA", "ambulancia", "AMBULANCIA.png", "AMBULANCIA.jpg", "AMBULANCIA.jpeg"))
+
 st.set_page_config(
-    page_title="AURA | Asignación Urgente y Regulación Asistida",
-    page_icon=str(LOGO_PATH) if LOGO_PATH else None,
+    page_title="AURA | Regulación Médica Asistida - Grupo emi",
+    page_icon=str(LOGO_PATH) if LOGO_PATH else "🚑",
     layout="wide",
 )
 componente_mapa = declare_component("aura_openfreemap", path=str(MAPA_WEB))
 
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
-    /* Tipografía y colores base */
     html, body, [class*="css"] {
-        font-family: 'Inter', sans-serif;
-        color: #1E293B;
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        color: #1B2533;
     }
 
     .stApp {
-        background-color: #FFFFFF;
+        background-color: #F8FAFC;
     }
 
+    /* Ajuste superior limpio sin ocultar la barra de herramientas de Streamlit */
     .block-container {
-        max-width: 1340px;
-        padding-top: 2.2rem;
-        padding-bottom: 3rem;
+        padding-top: 1.5rem !important;
+        padding-bottom: 3rem !important;
+        max-width: 1320px;
     }
 
-    /* Jerarquía de títulos */
+    /* Barra superior institucional estilo Grupo emi Rojo */
+    .emi-topbar {
+        background: linear-gradient(90deg, #900A14 0%, #B71C1C 100%);
+        color: #FFFFFF;
+        padding: 12px 24px;
+        font-size: 0.88rem;
+        font-weight: 500;
+        border-radius: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        box-shadow: 0 6px 18px rgba(144, 10, 20, 0.18);
+    }
+
+    .emi-topbar span.badge {
+        background: rgba(255, 42, 42, 0.22);
+        border: 1px solid #FF2A2A;
+        color: #FFD6D6;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    /* Títulos estilo emi */
     h1, h2 {
-        font-family: 'Montserrat', sans-serif !important;
-        color: #0D3456 !important;
-        font-weight: 700 !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        color: #900A14 !important;
+        font-weight: 800 !important;
         letter-spacing: -0.02em;
     }
 
     h3, h4 {
         font-family: 'Plus Jakarta Sans', sans-serif !important;
-        color: #165383 !important;
-        font-weight: 600 !important;
+        color: #1B2533 !important;
+        font-weight: 700 !important;
     }
 
     /* Etiquetas de formularios */
     label, [data-testid="stWidgetLabel"] p {
         font-family: 'Plus Jakarta Sans', sans-serif !important;
         font-weight: 600 !important;
-        color: #165383 !important;
+        color: #1B2533 !important;
     }
 
-    /* Sidebar ejecutivo */
+    /* Sidebar institucional */
     [data-testid="stSidebar"] {
-        background-color: #F4F7FA !important;
-        border-right: 1px solid #D8E6F0 !important;
+        background-color: #FFFFFF !important;
+        border-right: 1px solid #E2E8F0 !important;
     }
 
-    .aura-brand-box {
-        background: #FFFFFF;
-        border: 1px solid #D8E6F0;
-        border-top: 4px solid #0D3456;
-        border-radius: 12px;
-        padding: 0.85rem 0.95rem;
-        margin-bottom: 0.75rem;
-        box-shadow: 0 2px 8px rgba(13, 52, 86, 0.05);
+    .emi-sidebar-card {
+        background: linear-gradient(135deg, #900A14 0%, #1B2533 100%);
+        color: #FFFFFF;
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        box-shadow: 0 6px 16px rgba(144, 10, 20, 0.16);
     }
 
-    .aura-brand-title {
-        font-family: 'Montserrat', sans-serif;
-        font-weight: 700;
-        font-size: 1.45rem;
-        color: #0D3456;
-        margin: 0;
-        line-height: 1.15;
+    .emi-sidebar-card h3 {
+        color: #FFFFFF !important;
+        margin: 0 !important;
+        font-size: 1.35rem !important;
+        letter-spacing: 0.02em;
     }
 
-    .aura-brand-subtitle {
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-weight: 600;
-        font-size: 0.68rem;
-        color: #165383;
-        letter-spacing: 0.08em;
+    .emi-sidebar-card p {
+        color: #F1F5F9 !important;
+        font-size: 0.74rem !important;
+        margin: 4px 0 0 0 !important;
         text-transform: uppercase;
-        margin-top: 0.25rem;
-        margin-bottom: 0;
+        letter-spacing: 0.06em;
     }
 
-    .aura-brand-bar {
-        height: 3px;
-        width: 100%;
-        border-radius: 999px;
-        margin-top: 0.55rem;
-        background: linear-gradient(135deg, #0D3456 0%, #44A8C7 100%);
+    /* Contenedores blancos flotantes */
+    [data-testid="stForm"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid #E2E8F0 !important;
+        border-top: 3px solid #900A14 !important;
+        border-radius: 16px !important;
+        padding: 1.1rem !important;
+        box-shadow: 0 8px 22px rgba(27, 37, 51, 0.04);
     }
 
-    /* Botón Principal (Acción de Urgencia / Despacho) */
+    .st-key-ubicacion, .st-key-atencion {
+        background-color: #FFFFFF !important;
+        border: 1px solid #E2E8F0 !important;
+        border-top: 4px solid #D32F2F !important;
+        border-radius: 16px !important;
+        padding: 0.45rem !important;
+        box-shadow: 0 10px 25px rgba(27, 37, 51, 0.05);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    /* Botón Principal tipo Píldora (Rojo emi) */
     div.stButton > button[kind="primary"],
     div[data-testid="stFormSubmitButton"] > button[kind="primary"] {
-        background: linear-gradient(135deg, #EE5622 0%, #F37C22 100%) !important;
+        background: linear-gradient(90deg, #900A14 0%, #D32F2F 100%) !important;
         color: #FFFFFF !important;
         border: none !important;
-        border-radius: 8px !important;
-        font-family: 'Montserrat', sans-serif !important;
-        font-weight: 600 !important;
-        padding: 0.6rem 1.2rem !important;
-        box-shadow: 0 4px 10px rgba(238, 86, 34, 0.25) !important;
-        transition: all 0.2s ease-in-out !important;
+        border-radius: 50px !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-weight: 700 !important;
+        font-size: 0.95rem !important;
+        padding: 0.65rem 1.8rem !important;
+        box-shadow: 0 6px 16px rgba(144, 10, 20, 0.25) !important;
+        transition: all 0.25s ease !important;
     }
 
     div.stButton > button[kind="primary"]:hover:not(:disabled),
     div[data-testid="stFormSubmitButton"] > button[kind="primary"]:hover:not(:disabled) {
+        background: linear-gradient(90deg, #1B2533 0%, #900A14 100%) !important;
         transform: translateY(-1px);
-        box-shadow: 0 6px 14px rgba(238, 86, 34, 0.35) !important;
+        box-shadow: 0 8px 20px rgba(27, 37, 51, 0.3) !important;
     }
 
     div.stButton > button[kind="primary"]:disabled {
@@ -139,117 +185,105 @@ st.markdown("""
         box-shadow: none !important;
     }
 
-    /* Botón Secundario (Regulación / Consultas) */
+    /* Botón Secundario tipo Píldora */
     div.stButton > button[kind="secondary"],
     div[data-testid="stFormSubmitButton"] > button,
     div[data-testid="stDownloadButton"] > button {
         background-color: #FFFFFF !important;
-        color: #0D3456 !important;
-        border: 1.5px solid #44A8C7 !important;
-        border-radius: 8px !important;
-        font-family: 'Montserrat', sans-serif !important;
+        color: #D32F2F !important;
+        border: 2px solid #D32F2F !important;
+        border-radius: 50px !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
         font-weight: 600 !important;
-        transition: all 0.2s ease-in-out !important;
+        padding: 0.52rem 1.4rem !important;
+        transition: all 0.2s ease !important;
     }
 
     div.stButton > button[kind="secondary"]:hover:not(:disabled),
     div[data-testid="stFormSubmitButton"] > button:hover:not(:disabled),
     div[data-testid="stDownloadButton"] > button:hover:not(:disabled) {
-        background-color: #F0F9FF !important;
-        border-color: #0D3456 !important;
-        color: #0D3456 !important;
+        background-color: #FFF5F5 !important;
+        color: #900A14 !important;
+        border-color: #900A14 !important;
     }
 
-    /* Tarjetas de métricas (KPIs superiores) */
+    /* Métricas KPI con estilo futurista rojo */
     [data-testid="stMetric"] {
-        background-color: #F4F7FA !important;
-        border: 1px solid #D8E6F0 !important;
-        border-left: 4px solid #44A8C7 !important;
-        padding: 15px 18px !important;
-        border-radius: 10px !important;
-        box-shadow: 0 2px 6px rgba(13, 52, 86, 0.04);
+        background-color: #FFFFFF !important;
+        border: 1px solid #E2E8F0 !important;
+        border-radius: 14px !important;
+        padding: 16px 20px !important;
+        border-left: 5px solid #FF2A2A !important;
+        box-shadow: 0 6px 18px rgba(27, 37, 51, 0.05);
     }
 
     [data-testid="stMetricLabel"] p {
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
-        color: #165383 !important;
+        color: #475569 !important;
         font-weight: 600 !important;
     }
 
     [data-testid="stMetricValue"] {
-        color: #0D3456 !important;
-        font-family: 'Montserrat', sans-serif !important;
-        font-weight: 700 !important;
+        color: #1B2533 !important;
+        font-weight: 800 !important;
     }
 
-    /* Contenedores y formularios agrupados */
-    [data-testid="stForm"] {
-        background-color: #F4F7FA !important;
-        border: 1px solid #D8E6F0 !important;
-        border-radius: 12px !important;
-        padding: 1rem !important;
-    }
-
-    .st-key-ubicacion, .st-key-atencion {
-        background-color: #F4F7FA !important;
-        border: 1px solid #D8E6F0 !important;
-        border-top: 3px solid #165383 !important;
-        border-radius: 12px !important;
-        padding: 0.35rem !important;
-    }
-
-    /* Pestañas (Tabs) con identidad AURA */
+    /* Pestañas (Tabs) */
     button[data-baseweb="tab"] {
-        font-family: 'Montserrat', sans-serif !important;
-        font-weight: 600 !important;
-        color: #165383 !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-weight: 700 !important;
+        color: #475569 !important;
     }
 
     button[data-baseweb="tab"][aria-selected="true"] {
-        color: #0D3456 !important;
-        border-bottom-color: #EE5622 !important;
+        color: #900A14 !important;
+        border-bottom-color: #D32F2F !important;
     }
 
-    /* Badges semánticos de Triage Manchester - EMI */
+    /* Badges semánticos de Triage Manchester - emi */
     .prioridad-emi {
         display: inline-flex;
         align-items: center;
         gap: .6rem;
-        padding: .45rem .85rem;
+        padding: .48rem .9rem;
         background: var(--bg-card, #FFFFFF);
-        border: 1px solid #D8E6F0;
-        border-left: 5px solid var(--borde-izq, #44A8C7);
-        border-radius: 10px;
+        border: 1px solid #E2E8F0;
+        border-left: 5px solid var(--borde-izq, #D32F2F);
+        border-radius: 12px;
         font-family: 'Plus Jakarta Sans', sans-serif;
         font-size: .88rem;
         font-weight: 600;
-        color: var(--texto-card, #0D3456);
+        color: var(--texto-card, #1B2533);
     }
 
     .prioridad-emi b {
-        border-radius: 6px;
-        padding: .15rem .5rem;
+        border-radius: 8px;
+        padding: .15rem .55rem;
         background: var(--emi);
         color: var(--tinta);
-        font-family: 'Montserrat', sans-serif;
-        font-weight: 700;
+        font-weight: 800;
     }
 
-    /* Tablas / DataFrames */
+    /* Tablas */
     [data-testid="stDataFrame"] {
-        border: 1px solid #D8E6F0 !important;
-        border-radius: 10px !important;
+        border: 1px solid #E2E8F0 !important;
+        border-radius: 12px !important;
         overflow: hidden;
+        background: #FFFFFF;
     }
 </style>
+
+<div class="emi-topbar">
+    <div>🏥 <strong>AURA</strong> | Asignación Urgente y Regulación Asistida • Grupo emi · Medellín</div>
+    <div><span class="badge">● SISTEMA DE DESPACHO ACTIVO 24/7</span></div>
+</div>
 """, unsafe_allow_html=True)
 
 ESTILO_SEMAFORO_TRIAJE = {
-    "01": ("#FEF2F2", "#EE5622", "#991B1B"),  # Urgencia Alta / Crítica (Rojo)
-    "02": ("#FEF2F2", "#EE5622", "#991B1B"),  # Urgencia Muy Alta (Naranja Manchester -> Alerta Crítica)
-    "07": ("#FFF7ED", "#F37C22", "#9A3412"),  # Urgencia Media / Prioritaria (Amarillo)
-    "03": ("#F0F9FF", "#165383", "#0D3456"),  # Consulta Normal (Verde -> Regulación)
-    "06": ("#F0F9FF", "#44A8C7", "#0D3456"),  # Consulta Banal / Orientación (Azul)
+    "01": ("#FEF2F2", "#FF2A2A", "#900A14"),
+    "02": ("#FFF5F5", "#D32F2F", "#900A14"),
+    "07": ("#FFF7ED", "#F37C22", "#9A3412"),
+    "03": ("#F8FAFC", "#1B2533", "#1B2533"),
+    "06": ("#F0F9FF", "#0284C7", "#0C4A6E"),
 }
 
 TRIAJE_CATALOGO = {
@@ -409,7 +443,7 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
 def badge_urgencia(codigo, texto_extra=""):
     prioridad = MANCHESTER[codigo]
     bg_card, borde_izq, texto_card = ESTILO_SEMAFORO_TRIAJE.get(
-        codigo, ("#F0F9FF", "#44A8C7", "#0D3456")
+        codigo, ("#FFFFFF", "#D32F2F", "#1B2533")
     )
     etiqueta = f"{prioridad['simbolo']} {NOMBRE_CLASE[codigo]} · {prioridad['nombre']}"
     if texto_extra:
@@ -466,7 +500,7 @@ def rotulo_prioridad(clase):
 def ficha_solicitud(sol, mundo):
     prioridad = MANCHESTER[sol["clase"]]
     bg_card, borde_izq, texto_card = ESTILO_SEMAFORO_TRIAJE.get(
-        sol["clase"], ("#F0F9FF", "#44A8C7", "#0D3456")
+        sol["clase"], ("#FFFFFF", "#D32F2F", "#1B2533")
     )
     st.html(
         f'<span class="prioridad-emi" style="--emi:{prioridad["color"]};--tinta:{prioridad["tinta"]};'
@@ -881,7 +915,26 @@ def formulario_solicitud(turno, mundo, ubicacion):
     st.rerun()
 
 
+def render_hero_emi():
+    if LOGO_PATH or AMBULANCIA_PATH:
+        with st.container(border=True):
+            col_logo, col_hero = st.columns([1.15, 1.35], vertical_alignment="center")
+            with col_logo:
+                if LOGO_PATH:
+                    st.image(str(LOGO_PATH), width="stretch")
+                st.markdown("""
+                <p style="font-size: 0.96rem; color: #334155; margin-top: 8px; line-height: 1.5;">
+                    Plataforma inteligente de <strong>triage clínico y despacho prehospitalario</strong> de Grupo emi.
+                    Optimizamos la asignación de ambulancias en Medellín y el Valle de Aburrá mediante rutas inteligentes y telemetría avanzada.
+                </p>
+                """, unsafe_allow_html=True)
+            with col_hero:
+                if AMBULANCIA_PATH:
+                    st.image(str(AMBULANCIA_PATH), width="stretch")
+
+
 def vista_mesa(mundo, predictor, hist, esc):
+    render_hero_emi()
     st.header("Mesa de despacho")
     if "turno" not in st.session_state:
         st.session_state.turno = Turno(mundo, predictor, "2026-04-20 08:00", motor.crear_flota_base(mundo),
@@ -1289,10 +1342,9 @@ mundo, predictor, hist, esc = contexto(version)
 if LOGO_PATH:
     st.sidebar.image(str(LOGO_PATH), width="stretch")
 st.sidebar.markdown("""
-<div class="aura-brand-box">
-    <p class="aura-brand-title">AURA</p>
-    <p class="aura-brand-subtitle">Asignación Urgente y Regulación Asistida</p>
-    <div class="aura-brand-bar"></div>
+<div class="emi-sidebar-card">
+    <h3>AURA</h3>
+    <p>Grupo emi · Regulación Asistida</p>
 </div>
 """, unsafe_allow_html=True)
 
