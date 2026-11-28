@@ -19,12 +19,21 @@ from aura.simulador import cargar_escenarios, evaluar_escenarios, iniciar_escena
 from aura.turno import Turno
 
 LOGO_PATH = next(
-    (p for p in (RAIZ / "AURA.jpeg", RAIZ.parent / "AURA.jpeg") if p.is_file()),
+    (
+        carpeta / nombre
+        for carpeta in (RAIZ, RAIZ.parent)
+        for nombre in (
+            "AURA.png", "AURA.jpg", "AURA.jpeg", "AURA.webp",
+            "aura.png", "aura.jpg", "aura.jpeg", "aura.webp",
+        )
+        if (carpeta / nombre).is_file()
+    ),
     None,
 )
+
 st.set_page_config(
     page_title="AURA | Asignación Urgente y Regulación Asistida",
-    page_icon=str(LOGO_PATH) if LOGO_PATH else None,
+    page_icon=str(LOGO_PATH) if LOGO_PATH else "🔴",
     layout="wide",
 )
 componente_mapa = declare_component("aura_openfreemap", path=str(MAPA_WEB))
@@ -36,7 +45,7 @@ st.markdown("""
     /* Tipografía y colores base */
     html, body, [class*="css"] {
         font-family: 'Inter', sans-serif;
-        color: #1E293B;
+        color: #1F2937;
     }
 
     .stApp {
@@ -49,17 +58,17 @@ st.markdown("""
         padding-bottom: 3rem;
     }
 
-    /* Jerarquía de títulos */
+    /* Jerarquía de títulos en gama Roja Institucional */
     h1, h2 {
         font-family: 'Montserrat', sans-serif !important;
-        color: #0D3456 !important;
+        color: #8B0000 !important;
         font-weight: 700 !important;
         letter-spacing: -0.02em;
     }
 
     h3, h4 {
         font-family: 'Plus Jakarta Sans', sans-serif !important;
-        color: #165383 !important;
+        color: #B91C1C !important;
         font-weight: 600 !important;
     }
 
@@ -67,30 +76,36 @@ st.markdown("""
     label, [data-testid="stWidgetLabel"] p {
         font-family: 'Plus Jakarta Sans', sans-serif !important;
         font-weight: 600 !important;
-        color: #165383 !important;
+        color: #991B1B !important;
     }
 
-    /* Sidebar ejecutivo */
+    /* Sidebar ejecutivo con acento rojo */
     [data-testid="stSidebar"] {
-        background-color: #F4F7FA !important;
-        border-right: 1px solid #D8E6F0 !important;
+        background-color: #FDF6F6 !important;
+        border-right: 1px solid #FADBD8 !important;
+    }
+
+    [data-testid="stSidebar"] img {
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(139, 0, 0, 0.12);
+        margin-bottom: 0.4rem;
     }
 
     .aura-brand-box {
         background: #FFFFFF;
-        border: 1px solid #D8E6F0;
-        border-top: 4px solid #0D3456;
+        border: 1px solid #FADBD8;
+        border-top: 4px solid #C8102E;
         border-radius: 12px;
         padding: 0.85rem 0.95rem;
         margin-bottom: 0.75rem;
-        box-shadow: 0 2px 8px rgba(13, 52, 86, 0.05);
+        box-shadow: 0 2px 8px rgba(139, 0, 0, 0.07);
     }
 
     .aura-brand-title {
         font-family: 'Montserrat', sans-serif;
         font-weight: 700;
         font-size: 1.45rem;
-        color: #0D3456;
+        color: #8B0000;
         margin: 0;
         line-height: 1.15;
     }
@@ -99,7 +114,7 @@ st.markdown("""
         font-family: 'Plus Jakarta Sans', sans-serif;
         font-weight: 600;
         font-size: 0.68rem;
-        color: #165383;
+        color: #B91C1C;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         margin-top: 0.25rem;
@@ -111,27 +126,28 @@ st.markdown("""
         width: 100%;
         border-radius: 999px;
         margin-top: 0.55rem;
-        background: linear-gradient(135deg, #0D3456 0%, #44A8C7 100%);
+        background: linear-gradient(135deg, #8B0000 0%, #E63946 100%);
     }
 
     /* Botón Principal (Acción de Urgencia / Despacho) */
     div.stButton > button[kind="primary"],
     div[data-testid="stFormSubmitButton"] > button[kind="primary"] {
-        background: linear-gradient(135deg, #EE5622 0%, #F37C22 100%) !important;
+        background: linear-gradient(135deg, #B91C1C 0%, #E63946 100%) !important;
         color: #FFFFFF !important;
         border: none !important;
         border-radius: 8px !important;
         font-family: 'Montserrat', sans-serif !important;
         font-weight: 600 !important;
         padding: 0.6rem 1.2rem !important;
-        box-shadow: 0 4px 10px rgba(238, 86, 34, 0.25) !important;
+        box-shadow: 0 4px 10px rgba(200, 16, 46, 0.28) !important;
         transition: all 0.2s ease-in-out !important;
     }
 
     div.stButton > button[kind="primary"]:hover:not(:disabled),
     div[data-testid="stFormSubmitButton"] > button[kind="primary"]:hover:not(:disabled) {
         transform: translateY(-1px);
-        box-shadow: 0 6px 14px rgba(238, 86, 34, 0.35) !important;
+        background: linear-gradient(135deg, #8B0000 0%, #C8102E 100%) !important;
+        box-shadow: 0 6px 14px rgba(139, 0, 0, 0.36) !important;
     }
 
     div.stButton > button[kind="primary"]:disabled {
@@ -144,8 +160,8 @@ st.markdown("""
     div[data-testid="stFormSubmitButton"] > button,
     div[data-testid="stDownloadButton"] > button {
         background-color: #FFFFFF !important;
-        color: #0D3456 !important;
-        border: 1.5px solid #44A8C7 !important;
+        color: #8B0000 !important;
+        border: 1.5px solid #E63946 !important;
         border-radius: 8px !important;
         font-family: 'Montserrat', sans-serif !important;
         font-weight: 600 !important;
@@ -155,59 +171,59 @@ st.markdown("""
     div.stButton > button[kind="secondary"]:hover:not(:disabled),
     div[data-testid="stFormSubmitButton"] > button:hover:not(:disabled),
     div[data-testid="stDownloadButton"] > button:hover:not(:disabled) {
-        background-color: #F0F9FF !important;
-        border-color: #0D3456 !important;
-        color: #0D3456 !important;
+        background-color: #FEF2F2 !important;
+        border-color: #8B0000 !important;
+        color: #8B0000 !important;
     }
 
     /* Tarjetas de métricas (KPIs superiores) */
     [data-testid="stMetric"] {
-        background-color: #F4F7FA !important;
-        border: 1px solid #D8E6F0 !important;
-        border-left: 4px solid #44A8C7 !important;
+        background-color: #FDF6F6 !important;
+        border: 1px solid #FADBD8 !important;
+        border-left: 4px solid #C8102E !important;
         padding: 15px 18px !important;
         border-radius: 10px !important;
-        box-shadow: 0 2px 6px rgba(13, 52, 86, 0.04);
+        box-shadow: 0 2px 6px rgba(139, 0, 0, 0.05);
     }
 
     [data-testid="stMetricLabel"] p {
         font-family: 'Plus Jakarta Sans', sans-serif !important;
-        color: #165383 !important;
+        color: #991B1B !important;
         font-weight: 600 !important;
     }
 
     [data-testid="stMetricValue"] {
-        color: #0D3456 !important;
+        color: #8B0000 !important;
         font-family: 'Montserrat', sans-serif !important;
         font-weight: 700 !important;
     }
 
     /* Contenedores y formularios agrupados */
     [data-testid="stForm"] {
-        background-color: #F4F7FA !important;
-        border: 1px solid #D8E6F0 !important;
+        background-color: #FDF6F6 !important;
+        border: 1px solid #FADBD8 !important;
         border-radius: 12px !important;
         padding: 1rem !important;
     }
 
     .st-key-ubicacion, .st-key-atencion {
-        background-color: #F4F7FA !important;
-        border: 1px solid #D8E6F0 !important;
-        border-top: 3px solid #165383 !important;
+        background-color: #FDF6F6 !important;
+        border: 1px solid #FADBD8 !important;
+        border-top: 3px solid #C8102E !important;
         border-radius: 12px !important;
         padding: 0.35rem !important;
     }
 
-    /* Pestañas (Tabs) con identidad AURA */
+    /* Pestañas (Tabs) con identidad AURA Roja */
     button[data-baseweb="tab"] {
         font-family: 'Montserrat', sans-serif !important;
         font-weight: 600 !important;
-        color: #165383 !important;
+        color: #991B1B !important;
     }
 
     button[data-baseweb="tab"][aria-selected="true"] {
-        color: #0D3456 !important;
-        border-bottom-color: #EE5622 !important;
+        color: #8B0000 !important;
+        border-bottom-color: #C8102E !important;
     }
 
     /* Badges semánticos de Triage Manchester - EMI */
@@ -217,13 +233,13 @@ st.markdown("""
         gap: .6rem;
         padding: .45rem .85rem;
         background: var(--bg-card, #FFFFFF);
-        border: 1px solid #D8E6F0;
-        border-left: 5px solid var(--borde-izq, #44A8C7);
+        border: 1px solid #FADBD8;
+        border-left: 5px solid var(--borde-izq, #C8102E);
         border-radius: 10px;
         font-family: 'Plus Jakarta Sans', sans-serif;
         font-size: .88rem;
         font-weight: 600;
-        color: var(--texto-card, #0D3456);
+        color: var(--texto-card, #8B0000);
     }
 
     .prioridad-emi b {
@@ -237,7 +253,7 @@ st.markdown("""
 
     /* Tablas / DataFrames */
     [data-testid="stDataFrame"] {
-        border: 1px solid #D8E6F0 !important;
+        border: 1px solid #FADBD8 !important;
         border-radius: 10px !important;
         overflow: hidden;
     }
@@ -245,11 +261,11 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 ESTILO_SEMAFORO_TRIAJE = {
-    "01": ("#FEF2F2", "#EE5622", "#991B1B"),  # Urgencia Alta / Crítica (Rojo)
-    "02": ("#FEF2F2", "#EE5622", "#991B1B"),  # Urgencia Muy Alta (Naranja Manchester -> Alerta Crítica)
-    "07": ("#FFF7ED", "#F37C22", "#9A3412"),  # Urgencia Media / Prioritaria (Amarillo)
-    "03": ("#F0F9FF", "#165383", "#0D3456"),  # Consulta Normal (Verde -> Regulación)
-    "06": ("#F0F9FF", "#44A8C7", "#0D3456"),  # Consulta Banal / Orientación (Azul)
+    "01": ("#FEE2E2", "#991B1B", "#7F1D1D"),  # Urgencia Alta / Crítica (Rojo Oscuro)
+    "02": ("#FEF2F2", "#DC2626", "#991B1B"),  # Urgencia Muy Alta (Rojo Intenso)
+    "07": ("#FFF7ED", "#EA580C", "#9A3412"),  # Urgencia Media / Prioritaria (Naranja)
+    "03": ("#FFF1F2", "#E11D48", "#881337"),  # Consulta Normal (Carmesí suave)
+    "06": ("#FDF6F6", "#F87171", "#7F1D1D"),  # Consulta Banal / Orientación (Coral claro)
 }
 
 TRIAJE_CATALOGO = {
@@ -301,6 +317,11 @@ MOTIVOS_TRIAJE = sorted([m for m in TRIAJE_CATALOGO if m != "Otro"]) + ["Otro"]
 def _normalizar(texto):
     t = unicodedata.normalize("NFD", str(texto).lower())
     return "".join(c for c in t if unicodedata.category(c) != "Mn")
+
+
+def _limpiar_simbolo(simbolo):
+    """Elimina cualquier ícono de ambulancia del símbolo de prioridad."""
+    return str(simbolo or "").replace("🚑", "").strip()
 
 
 def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayor=False):
@@ -409,9 +430,11 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
 def badge_urgencia(codigo, texto_extra=""):
     prioridad = MANCHESTER[codigo]
     bg_card, borde_izq, texto_card = ESTILO_SEMAFORO_TRIAJE.get(
-        codigo, ("#F0F9FF", "#44A8C7", "#0D3456")
+        codigo, ("#FDF6F6", "#C8102E", "#8B0000")
     )
-    etiqueta = f"{prioridad['simbolo']} {NOMBRE_CLASE[codigo]} · {prioridad['nombre']}"
+    simbolo = _limpiar_simbolo(prioridad.get("simbolo", ""))
+    prefijo = f"{simbolo} " if simbolo else ""
+    etiqueta = f"{prefijo}{NOMBRE_CLASE[codigo]} · {prioridad['nombre']}"
     if texto_extra:
         etiqueta += f" | {texto_extra}"
     st.html(
@@ -460,13 +483,15 @@ def elegir_pestana_mesa(nombre):
 
 def rotulo_prioridad(clase):
     prioridad = MANCHESTER[clase]
-    return f"{prioridad['simbolo']} {NOMBRE_CLASE[clase]} · {prioridad['nombre']}"
+    simbolo = _limpiar_simbolo(prioridad.get("simbolo", ""))
+    prefijo = f"{simbolo} " if simbolo else ""
+    return f"{prefijo}{NOMBRE_CLASE[clase]} · {prioridad['nombre']}"
 
 
 def ficha_solicitud(sol, mundo):
     prioridad = MANCHESTER[sol["clase"]]
     bg_card, borde_izq, texto_card = ESTILO_SEMAFORO_TRIAJE.get(
-        sol["clase"], ("#F0F9FF", "#44A8C7", "#0D3456")
+        sol["clase"], ("#FDF6F6", "#C8102E", "#8B0000")
     )
     st.html(
         f'<span class="prioridad-emi" style="--emi:{prioridad["color"]};--tinta:{prioridad["tinta"]};'
@@ -562,7 +587,7 @@ def construir_bitacora_seguimiento(turno, mundo):
             "Paciente": sol.get("nombre") or "—",
             "Documento / ID": sol.get("documento") or "—",
             "Teléfono": sol.get("telefono") or "—",
-            "Edad (años)": sol["edad"] if sol.get("edad") is not None else "—",
+            "Edad (años)": sol["edad"] if sol["edad"] is not None else "—",
             "Zona operativa": mundo.nombre_zona.get(sol["zona"], sol["zona"]),
             "Dirección": sol.get("direccion") or "—",
             "Referencia / Barrio": sol.get("referencia") or "—",
@@ -815,7 +840,7 @@ def datos_triaje(bloqueado, edad):
 
     if clase == "06" and elegido is not None and not bloqueado:
         st.info(
-            "💡 **Consulta banal (06 Azul · Protocolo EMI Doc. 03):** Caso sin signos de alarma. "
+            "💡 **Consulta banal (06 · Protocolo EMI Doc. 03):** Caso sin signos de alarma. "
             "Se recomienda **resolución por orientación médica telefónica** (autocuidado, signos de alarma "
             "para reconsultar y gestión de fórmula/trámite) sin despachar móvil."
         )
