@@ -96,10 +96,21 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
     else:
         relato = _normalizar(texto_libre or "").strip()
         relato_limpio = re.sub(
-            r"\b(sin|no tiene|no presenta)\s+(dolor|fiebre|sangrado|perdida visual|dificultad)\b",
+            r"\b(sin|no tiene|no presenta|no hay|ni)\s+(dolor|fiebre|sangrado|perdida visual|dificultad|ahogo|vomito)\b",
             "",
             relato,
         )
+
+        # Indicadores explícitos de levedad o cronicidad benigna
+        tiene_levedad = any(w in relato_limpio for w in [
+            "leve", "suave", "poquito", "poco", "ligero", "menor", "banal",
+            "no urgente", "hace dias", "varios dias", "larga evolucion", "cronico", "sin alarma"
+        ])
+        # Signos de alarma que impiden clasificar como banal
+        tiene_alarma = any(a in relato_limpio for a in [
+            "fuerte", "intenso", "severo", "insoportable", "agudo", "subito",
+            "fiebre", "sangr", "fractura", "desmayo", "pus", "infectad", "ahogo", "vomito"
+        ])
 
         if not relato:
             discriminador = "Escribe el síntoma y presiona Enter para clasificar"
@@ -122,18 +133,29 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
         ]):
             discriminador = "Urgencia mayor / Dolor agudo de alto riesgo (Homologado EMI 02)"
             codigo = "02"
-        # 3. Consulta banal / No urgente (06 AZUL - Doc. 03 Sec. 2.2)
-        elif (
-            any(p in relato for p in [
-                "banal", "no urgente", "orientacion", "resfriado", "gripa", "moco", "congestion leve",
-                "acidez", "gastritis leve", "malestar leve", "larga evolucion",
-                "formula", "certificado", "incapacidad", "renovacion", "tramite", "administrativ",
-                "control", "revision de examen", "examenes", "medicamento",
-                "ojo rojo", "picazon", "brote leve", "erupcion leve", "sin alarma", "sintoma leve",
-                "una", "callo", "espinilla", "barro", "caspa", "resaca", "guayabo", "garganta leve"
+        # 3. Consulta banal / No urgente (06 AZUL - Manchester Nivel 5 / Doc. 03 Sec. 2.2)
+        elif not tiene_alarma and (
+            tiene_levedad
+            or any(p in relato_limpio for p in [
+                # Respiratorio alto banal
+                "resfriado", "gripa", "catarro", "moco", "mocos", "congestion", "estornud",
+                "carraspera", "irritacion de garganta", "picazon de garganta", "tos seca",
+                # Digestivo leve / crónico
+                "acidez", "reflujo", "agrieras", "gastritis", "pesadez", "gases", "flatulenc",
+                "estrenimiento", "indigestion", "malestar estomacal",
+                # Ocular / dermatológico / ungueal menor
+                "ojo rojo", "lagrimeo", "orzuelo", "picazon", "roncha", "sarpullido",
+                "brote", "erupcion", "una", "unero", "callo", "espinilla", "barro",
+                "caspa", "ampolla", "picadura", "alergia en piel",
+                # Dolores periféricos menores / malestar general leve
+                "resaca", "guayabo", "cansancio", "insomnio", "estres", "dolor en un dedo",
+                "dolor en el dedo", "dolor de cuello", "torticolis", "dolor de muela",
+                # Administrativo / seguimiento
+                "formula", "receta", "certificado", "incapacidad", "renovacion",
+                "tramite", "administrativ", "control", "examen", "laboratorio",
+                "medicamento", "orientacion", "chequeo", "valoracion general"
             ])
-            and not any(a in relato_limpio for a in ["fuerte", "intenso", "severo", "fiebre", "sangr", "fractura", "desmayo", "pus", "infectad"])
-        ) or ("leve" in relato_limpio and not any(a in relato_limpio for a in ["pecho", "respirar", "cabeza", "abdomen", "sangr"])):
+        ):
             discriminador = "Consulta banal / Sin discriminadores de alarma (Homologado EMI 06)"
             codigo = "06"
         # 4. Urgente / Priorizado (07 AMARILLO)
@@ -145,9 +167,9 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
         ]):
             discriminador = "Heridas / Dolor moderado / Requiere valoración pronta (Homologado EMI 07)"
             codigo = "07"
-        # 5. Consulta normal (03 VERDE - dolores menores localizados o malestar general)
+        # 5. Consulta normal (03 VERDE - fiebre, disuria, torcedura aguda o malestar agudo sin alarma)
         else:
-            discriminador = "Consulta médica general / Molestia menor sin alarma (Homologado EMI 03)"
+            discriminador = "Consulta médica general / Síntoma agudo sin alarma (Homologado EMI 03)"
             codigo = "03"
 
     modificadores_detectados = []
@@ -473,6 +495,13 @@ def datos_triaje(bloqueado, edad):
         if mod_auto != "Ninguno":
             detalle_auto += f" | Modificador: {mod_auto}"
         badge_urgencia(clase, texto_extra=detalle_auto)
+
+    if clase == "06" and elegido is not None and not bloqueado:
+        st.info(
+            "💡 **Consulta banal (06 Azul · Protocolo EMI Doc. 03):** Caso sin signos de alarma. "
+            "Se recomienda **resolución por orientación médica telefónica** (autocuidado, signos de alarma "
+            "para reconsultar y gestión de fórmula/trámite) sin despachar móvil."
+        )
 
     motivo_final = f"Otro: {otro_texto}" if elegido == "Otro" and otro_texto else (elegido or "")
     falta_motivo = (elegido is None) or (elegido == "Otro" and not otro_texto)
