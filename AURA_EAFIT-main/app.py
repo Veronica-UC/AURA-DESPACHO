@@ -1,6 +1,5 @@
 """AURA. Mesa de despacho y simulación de los casos ficticios de EstudIA."""
 
-import json
 import math
 import unicodedata
 from uuid import uuid4
@@ -39,38 +38,39 @@ st.html("""
 """)
 
 TRIAJE_CATALOGO = {
-    "Paro / colapso (no responde, sin pulso)": ("Sin pulso / compromiso vital", "01"),
-    "Adulto con alteración de conciencia (desmayado / no despierta)": ("Paciente que no responde", "01"),
-    "Alergia severa (ahogo / hinchazón de garganta)": ("Compromiso de vía aérea", "01"),
-    "Déficit neurológico (boca torcida / no mueve un lado / no habla)": ("Déficit neurológico agudo", "01"),
-    "Hemorragia abundante (sangrado que no para)": ("Hemorragia exanguinante", "01"),
-    "Dolor torácico (dolor fuerte en el pecho)": ("Dolor precordial o cardiaco", "02"),
-    "Disnea en adulto (dificultad fuerte para respirar)": ("Dificultad respiratoria marcada", "02"),
-    "Asma / disnea (crisis asmática / silbido al respirar)": ("Saturación baja / broncoespasmo", "02"),
-    "Convulsiones (ataque / convulsionando)": ("Convulsión activa o reciente", "02"),
-    "Desmayo / colapso (pérdida de conocimiento recuperada)": ("Alteración de conciencia transitoria", "02"),
-    "Diabetes (baja o subida severa de azúcar)": ("Hipoglicemia / descompensación", "02"),
-    "Intoxicación (envenenamiento / sobredosis)": ("Ingesta de alto riesgo", "02"),
-    "Cefalea intensa (dolor de cabeza súbito y muy fuerte)": ("Inicio súbito y dolor intenso", "02"),
-    "Caídas (golpe fuerte / posible fractura)": ("Deformidad o dolor moderado en extremidad", "07"),
-    "Trauma craneal (golpe en la cabeza)": ("Pérdida de conciencia breve recuperada", "07"),
-    "Heridas (cortada profunda que requiere sutura)": ("Sangrado no controlable con presión leve", "07"),
-    "Hipertensión (presión arterial muy alta con síntomas)": ("Cifras elevadas con síntomas leves", "07"),
-    "Dolor abdominal en adulto (dolor de estómago moderado)": ("Dolor moderado", "07"),
-    "Diarrea y vómitos (con debilidad o deshidratación)": ("Signos de deshidratación", "07"),
-    "Problema de salud mental (crisis de ansiedad / angustia)": ("Angustia marcada", "07"),
-    "Adulto con mal estado general / fiebre": ("Fiebre / malestar agudo", "03"),
-    "Dolor de espalda / lumbago": ("Dolor leve a moderado reciente", "03"),
-    "Problemas en extremidades (torcedura / esguince leve)": ("Dolor leve tras torcedura", "03"),
-    "Problemas urinarios (ardor o dolor al orinar)": ("Disuria", "03"),
-    "Síntomas respiratorios (tos / congestión con malestar)": ("Tos y congestión sin dificultad respiratoria", "03"),
-    "Erupciones cutáneas (brote / picazón en piel)": ("Prurito / alergia leve", "03"),
-    "Consulta banal / resfriado leve sin fiebre": ("Síntomas leves sin alarma", "06"),
-    "Gastritis / acidez o malestar digestivo leve": ("Malestar leve de larga evolución", "06"),
-    "Problemas oculares leves (ojo rojo sin dolor ni pérdida visual)": ("Ojo rojo sin dolor ni pérdida visual", "06"),
-    "Control médico / revisión de exámenes o medicamentos": ("Orientación médica general", "06"),
-    "Solicitud administrativa (fórmula médica / incapacidad / certificado)": ("Renovación de fórmula / trámite", "06"),
-    "Otro": ("Consulta banal / orientación general", "06"),
+    "Paro / colapso (no responde, sin pulso)": ("Paro / colapso · Sin pulso", "01"),
+    "Adulto con alteración de conciencia (desmayado / no despierta)": ("Adulto con alteración de conciencia · Paciente que no responde", "01"),
+    "Alergia severa (ahogo / hinchazón de garganta)": ("Alergia · Compromiso de vía aérea", "01"),
+    "Déficit neurológico (boca torcida / no mueve un lado / no habla)": ("Déficit neurológico · Déficit neurológico agudo", "01"),
+    "Hemorragia abundante / herida penetrante (apuñalado, sangrado severo)": ("Hemorragia · Hemorragia exanguinante / trauma penetrante", "01"),
+    "Dolor torácico (dolor fuerte en el pecho)": ("Dolor torácico · Dolor precordial o cardiaco", "02"),
+    "Disnea en adulto (dificultad fuerte para respirar)": ("Disnea en adulto · Dificultad respiratoria marcada", "02"),
+    "Asma / disnea (crisis asmática / silbido al respirar)": ("Asma / disnea · Saturación baja", "02"),
+    "Convulsiones (ataque / convulsionando)": ("Convulsiones · Convulsión activa o reciente", "02"),
+    "Desmayo / colapso (pérdida de conocimiento recuperada)": ("Desmayo / colapso · Alteración de conciencia transitoria", "02"),
+    "Diabetes (baja o subida severa de azúcar)": ("Diabetes · Hipoglicemia / descompensación", "02"),
+    "Intoxicación (envenenamiento / sobredosis)": ("Intoxicación · Ingesta de alto riesgo", "02"),
+    "Cefalea intensa (dolor de cabeza súbito y muy fuerte)": ("Cefalea · Inicio súbito y dolor intenso", "02"),
+    "Dolor testicular agudo / escrotal intenso": ("Urgencia urológica · Riesgo de torsión testicular", "02"),
+    "Caídas (golpe fuerte / posible fractura)": ("Caídas · Deformidad o dolor moderado en extremidad", "07"),
+    "Trauma craneal (golpe en la cabeza)": ("Trauma craneal · Pérdida de conciencia breve recuperada", "07"),
+    "Heridas (cortada profunda que requiere sutura)": ("Heridas · Sangrado no controlable con presión leve", "07"),
+    "Hipertensión (presión arterial muy alta con síntomas)": ("Hipertensión · Cifras elevadas con síntomas leves", "07"),
+    "Dolor abdominal en adulto (dolor de estómago moderado)": ("Dolor abdominal en adulto · Dolor moderado", "07"),
+    "Diarrea y vómitos (con debilidad o deshidratación)": ("Diarrea y vómitos · Signos de deshidratación", "07"),
+    "Problema de salud mental (crisis de ansiedad / angustia)": ("Problema de salud mental · Angustia marcada", "07"),
+    "Adulto con mal estado general / fiebre": ("Adulto con mal estado general · Fiebre", "03"),
+    "Dolor de espalda / lumbago": ("Dolor de espalda · Dolor leve a moderado reciente", "03"),
+    "Problemas en extremidades (torcedura / esguince leve)": ("Problemas en extremidades · Dolor leve tras torcedura", "03"),
+    "Problemas urinarios (ardor o dolor al orinar)": ("Problemas urinarios · Disuria", "03"),
+    "Síntomas respiratorios (tos / congestión con malestar)": ("Síntomas respiratorios · Tos y congestión sin dificultad respiratoria", "03"),
+    "Erupciones cutáneas (brote / picazón en piel)": ("Erupciones cutáneas · Prurito", "03"),
+    "Consulta banal / resfriado leve sin fiebre": ("Síntomas respiratorios · Síntomas leves de resfriado", "06"),
+    "Gastritis / acidez o malestar digestivo leve": ("Dolor abdominal en adulto · Malestar leve de larga evolución", "06"),
+    "Problemas oculares leves (ojo rojo sin dolor ni pérdida visual)": ("Problemas oculares · Ojo rojo sin dolor ni pérdida visual", "06"),
+    "Control médico / revisión de exámenes o medicamentos": ("Adulto con mal estado general · Sin discriminadores de mayor nivel", "06"),
+    "Solicitud administrativa (fórmula médica / incapacidad / certificado)": ("Solicitud administrativa · Renovación de fórmula", "06"),
+    "Otro": ("Pendiente de descripción", "03"),
 }
 
 SUBIR_NIVEL = {"06": "03", "03": "07", "07": "02", "02": "01", "01": "01"}
@@ -83,28 +83,51 @@ def _normalizar(texto):
 
 
 def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada):
-    texto_completo = _normalizar(f"{motivo or ''} {texto_libre or ''}")
+    texto_completo = _normalizar(f"{motivo or ''} {texto_libre or ''}").strip()
 
     if motivo and motivo != "Otro" and motivo in TRIAJE_CATALOGO:
         discriminador, codigo = TRIAJE_CATALOGO[motivo]
     else:
-        discriminador = "Consulta banal / orientación general"
-        codigo = "06"
-        if any(p in texto_completo for p in ["paro", "no respira", "inconsciente", "no responde", "infarto", "hemorragia", "ahogo", "convulsion"]):
-            discriminador = "Signo vital crítico detectado en relato"
-            codigo = "01"
-        elif any(p in texto_completo for p in ["pecho", "fuerte", "intenso", "desmayo", "azucar", "intoxic", "fractura", "sangr"]):
-            discriminador = "Signo de alarma detectado en relato"
-            codigo = "02"
-        elif any(p in texto_completo for p in ["caida", "golpe", "presion", "vomito", "diarrea", "ansiedad", "herida"]):
-            discriminador = "Requiere valoración médica pronta"
-            codigo = "07"
-        elif any(p in texto_completo for p in ["fiebre", "ardor", "orinar", "espalda", "lumbago", "torcedura", "brote", "alergia"]):
-            discriminador = "Consulta médica general sin alarma"
+        relato = _normalizar(texto_libre or "").strip()
+        if not relato:
+            discriminador = "Escribe el síntoma y presiona Enter para clasificar"
             codigo = "03"
-        elif any(p in texto_completo for p in ["banal", "leve", "resfriado", "gripa", "garganta", "acidez", "gastritis", "formula", "certificado", "incapacidad", "control", "examen", "ojo rojo"]):
-            discriminador = "Consulta banal / orientación sin urgencia"
+        elif any(p in relato for p in [
+            "apunal", "punal", "cuchill", "navaj", "machet", "arma blanca", "herida penetrante",
+            "dispar", "bala", "tiro", "balead", "hemorrag", "desangr", "sangrado abundante",
+            "paro", "no respira", "sin pulso", "inconsciente", "no responde", "no despierta",
+            "infarto", "ahogo", "asfix", "convulsion", "electrocut", "amputa"
+        ]):
+            discriminador = "Hemorragia / Trauma penetrante / Riesgo vital (Homologado EMI 01)"
+            codigo = "01"
+        elif any(p in relato for p in [
+            "testicul", "escroto", "torsion", "pecho", "precordial", "torac",
+            "desmayo", "perdio el conocimiento", "azucar", "hipoglicem", "intoxic",
+            "sobredosis", "envenen", "quemadur", "fractura expuesta", "no puede respirar",
+            "dificultad severa", "dolor insoportable", "dolor muy fuerte", "dolor intenso"
+        ]):
+            discriminador = "Urgencia mayor / Dolor agudo de alto riesgo (Homologado EMI 02)"
+            codigo = "02"
+        elif any(p in relato for p in [
+            "herida", "cortad", "sutura", "sangr", "caida", "golpe", "fractura",
+            "presion", "hipertens", "vomito", "diarrea", "deshidrat", "ansiedad",
+            "abdomen", "estomago", "apendic", "colico", "dolor fuerte", "dolor moderado"
+        ]):
+            discriminador = "Heridas / Dolor moderado / Requiere valoración pronta (Homologado EMI 07)"
+            codigo = "07"
+        elif any(p in relato for p in [
+            "banal", "resfriado", "gripa", "moco", "acidez", "gastritis leve",
+            "formula", "certificado", "incapacidad", "renovacion", "tramite",
+            "control", "examen", "ojo rojo sin dolor"
+        ]) and "dolor" not in relato and "fiebre" not in relato and "sangr" not in relato:
+            discriminador = "Solicitud administrativa / Consulta banal sin alarma (Homologado EMI 06)"
             codigo = "06"
+        elif "dolor" in relato:
+            discriminador = "Dolor reportado sin signo vital crítico (Homologado EMI 07)"
+            codigo = "07"
+        else:
+            discriminador = "Consulta médica general por valoración (Homologado EMI 03)"
+            codigo = "03"
 
     modificadores_detectados = []
     if edad is not None and edad >= 0:
@@ -117,10 +140,13 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada):
             modificadores_detectados.append("Edad extrema detectada en relato")
 
     if embarazada or any(p in texto_completo for p in ["embaraz", "gestant", "parto"]):
-        modificadores_detectados.append("Embarazo / gestación")
+        modificadores_detectados.append("Embarazo con síntomas")
 
-    if any(p in texto_completo for p in ["cardiopat", "epoc", "corazon", "oxigeno", "via publica", "accidente transito", "choque", "atropell"]):
-        modificadores_detectados.append("Comorbilidad / trauma alta energía")
+    if any(p in texto_completo for p in [
+        "cardiopat", "epoc", "inmunosup", "corazon", "oxigeno",
+        "via publica", "accidente transito", "choque", "atropell", "no se comunica", "no habla"
+    ]):
+        modificadores_detectados.append("Comorbilidad / trauma alta energía (Doc. 03 Sec. 2.3)")
 
     if modificadores_detectados:
         codigo = SUBIR_NIVEL[codigo]
@@ -381,10 +407,10 @@ def datos_triaje(bloqueado, edad):
     otro_texto = ""
     if elegido == "Otro":
         otro_texto = st.text_input(
-            "Describa lo que le ocurre al paciente (AURA clasificará si es banal, consulta o urgencia)",
+            "Describa el síntoma y presione Enter para clasificar automáticamente",
             max_chars=240,
             key="otro_motivo_solicitud",
-            placeholder="Ej: Resfriado leve sin fiebre, renovación de fórmula, o dolor fuerte en pecho...",
+            placeholder="Ej: apuñalado, dolor en los testículos, resfriado leve sin fiebre...",
             disabled=bloqueado,
             on_change=actualizar_triaje_en_sesion,
         ).strip()
