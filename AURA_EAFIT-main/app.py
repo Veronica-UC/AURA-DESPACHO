@@ -18,9 +18,12 @@ from aura.modelo import PredictorETA
 from aura.simulador import cargar_escenarios, evaluar_escenarios, iniciar_escenario, resumen
 from aura.turno import Turno
 
-page_icon:
-st.set_page_config(page_title="AURA | Despacho", page_icon="AURA_EAFIT-main/logo_aura.png", layout="wide")
-st.set_page_config(page_title="AURA | Despacho", layout="wide")
+LOGO_PATH = RAIZ / "logo_aura.png"
+st.set_page_config(
+    page_title="AURA | Despacho",
+    page_icon=str(LOGO_PATH) if LOGO_PATH.is_file() else None,
+    layout="wide",
+)
 componente_mapa = declare_component("aura_openfreemap", path=str(MAPA_WEB))
 st.html("""
 <style>
@@ -794,8 +797,7 @@ def vista_flota(turno, mundo):
         turno.cancelar(sid)
         st.session_state.accion = f"Cancelación de {sid} registrada."
         st.rerun()
-st.sidebar.image:
-st.sidebar.image("AURA_EAFIT-main/logo_aura.png", use_container_width=True)
+
 
 def vista_escenarios(version, esc):
     st.header("Escenarios de referencia")
@@ -870,6 +872,8 @@ def vista_modelo():
 modelo_path = MODELOS / "eta_modelo.joblib"
 version = modelo_path.stat().st_mtime_ns if modelo_path.is_file() else None
 mundo, predictor, hist, esc = contexto(version)
+if LOGO_PATH.is_file():
+    st.sidebar.image(str(LOGO_PATH), width="stretch")
 st.sidebar.title("AURA")
 st.sidebar.caption("Reto EAFIT · Simulación académica")
 seccion = st.sidebar.radio("Navegación", ["Mesa de despacho", "Escenarios", "Validación ETA"], label_visibility="collapsed")
