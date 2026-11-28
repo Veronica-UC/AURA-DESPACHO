@@ -1,6 +1,7 @@
 """AURA. Mesa de despacho y simulación de los casos ficticios de EstudIA."""
 
 import math
+from pathlib import Path
 import re
 import unicodedata
 from uuid import uuid4
@@ -18,14 +19,12 @@ from aura.modelo import PredictorETA
 from aura.simulador import cargar_escenarios, evaluar_escenarios, iniciar_escenario, resumen
 from aura.turno import Turno
 
+APP_DIR = Path(__file__).resolve().parent
 LOGO_PATH = next(
     (
         carpeta / nombre
-        for carpeta in (RAIZ, RAIZ.parent)
-        for nombre in (
-            "AURA.png", "AURA.jpg", "AURA.jpeg", "AURA.webp",
-            "aura.png", "aura.jpg", "aura.jpeg", "aura.webp",
-        )
+        for carpeta in (APP_DIR, RAIZ, RAIZ.parent)
+        for nombre in ("AURA.jpeg", "AURA.jpg", "AURA.png", "aura.jpeg", "aura.jpg", "aura.png")
         if (carpeta / nombre).is_file()
     ),
     None,
@@ -88,7 +87,7 @@ st.markdown("""
     [data-testid="stSidebar"] img {
         border-radius: 12px;
         box-shadow: 0 4px 12px rgba(139, 0, 0, 0.12);
-        margin-bottom: 0.4rem;
+        margin-bottom: 0.45rem;
     }
 
     .aura-brand-box {
@@ -347,7 +346,7 @@ def evaluar_triaje_automatico(motivo, texto_libre, edad, embarazada, adulto_mayo
         ])
 
         if not relato:
-            discriminador = "Escribe el síntoma y presiona Enter para clasificar"
+            discriminador = "Escribe el síntoma y presione Enter para clasificar"
             codigo = "06"
         elif any(p in relato_limpio for p in [
             "apunal", "punal", "cuchill", "navaj", "machet", "arma blanca", "herida penetrante",
